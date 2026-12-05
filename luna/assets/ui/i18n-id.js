@@ -964,28 +964,25 @@
     panel.id = 'luna-cookies-panel';
     panel.style.cssText = 'position:fixed;right:8px;bottom:60px;z-index:999999;width:330px;max-width:calc(100vw - 28px);padding:14px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:13px;display:none';
     panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <b style="font-size:12px;color:#e5e5e5">Atur Overlay</b>
-        <button type="button" id="luna-wm-done" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:3px 8px;font-size:10px;cursor:pointer">Selesai</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b>Cookies YouTube (18+)</b>
+        <button type="button" id="luna-cookies-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
       </div>
-      <div style="display:flex;gap:6px;margin-bottom:10px">
-        <button type="button" id="luna-wm-add-logo" style="flex:1;background:#1f1f1f;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Logo</button>
-        <button type="button" id="luna-wm-add-text" style="flex:1;background:#1f1f1f;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Teks</button>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <select id="luna-cookies-browser" style="flex:1;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:6px;font-size:12px">
+          <option value="edge">Edge</option><option value="chrome">Chrome</option>
+          <option value="brave">Brave</option><option value="firefox">Firefox</option>
+        </select>
+        <button type="button" id="luna-cookies-auto" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px">Coba otomatis</button>
       </div>
-      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:5px">Template overlay</div>
-      <div style="display:flex;gap:4px;margin-bottom:5px">
-        <input id="luna-tpl-name" placeholder="Nama template" style="flex:1;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px">
-        <button type="button" id="luna-tpl-save" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px 8px;font-size:10px;cursor:pointer">Simpan</button>
+      <input id="luna-cookies-profile" placeholder="Path profil browser (opsional)" style="width:100%;box-sizing:border-box;margin-bottom:8px;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:7px;font-size:11px">
+      <textarea id="luna-cookies-text" rows="5" placeholder="Tempel cookies.txt (Netscape) atau JSON dari ekstensi browser..." style="width:100%;box-sizing:border-box;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;font-size:11px"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" id="luna-cookies-save" style="flex:1;background:#e5e5e5;color:#111;border:0;border-radius:8px;padding:7px;cursor:pointer;font-size:12px">Simpan cookies</button>
+        <button type="button" id="luna-cookies-login" style="background:#232323;color:#93c5fd;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:7px;cursor:pointer;font-size:12px">Buka YouTube</button>
       </div>
-      <div style="display:flex;gap:4px;margin-bottom:10px">
-        <select id="luna-tpl-list" style="flex:1;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px"></select>
-        <button type="button" id="luna-tpl-apply" style="background:#e5e5e5;color:#111;border:0;border-radius:7px;padding:5px 8px;font-size:10px;cursor:pointer">Pakai</button>
-        <button type="button" id="luna-tpl-del" style="background:#232323;color:#f87171;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px 7px;font-size:10px;cursor:pointer">Hapus</button>
-      </div>
-      <div id="luna-wm-fields" style="margin-bottom:8px"></div>
-      <div style="color:#9ca3af">Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
-      <div style="color:#9ca3af">Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="50" style="width:100%">
-      <div style="margin-top:8px;color:#6b7280;font-size:10px">Geser di preview untuk pindah; gagang pojok untuk ukuran.</div>
+      <div id="luna-cookies-status" style="margin-top:9px;color:#9ca3af;font-size:12px;line-height:1.4"></div>
+      <div style="margin-top:8px;color:#6b7280;font-size:11px">Ekspor cookies dari ekstensi (Netscape/JSON), lalu tempel di atas.</div>
     `;
 
     function statusTeks(teks, ok) {
@@ -1299,26 +1296,30 @@
     panel.id = 'luna-wm-panel';
     panel.style.cssText = 'margin-top:8px;padding:10px;border-radius:10px;background:#141414;border:1px solid rgba(255,255,255,.08);font-size:12px;display:block';
     panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <b>Atur Overlay</b><button type="button" id="luna-wm-done" style="background:#2563eb;color:#fff;border:0;border-radius:7px;padding:3px 8px;font-size:11px;cursor:pointer">Selesai</button>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <button type="button" id="luna-wm-toggle" style="background:none;border:0;color:#e5e5e5;font-size:12px;font-weight:600;cursor:pointer;padding:0">Atur Overlay <span id="luna-wm-arrow">v</span></button>
+        <button type="button" id="luna-wm-done" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer">Selesai</button>
       </div>
-      <div style="display:flex;gap:6px;margin-bottom:8px">
-        <button type="button" id="luna-wm-add-logo" style="flex:1;background:#f5b301;color:#111;border:0;border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Logo</button>
-        <button type="button" id="luna-wm-add-text" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Teks</button>
+      <div id="luna-wm-body" style="display:none;margin-top:8px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px">
+          <button type="button" id="luna-wm-add-logo" style="background:#1f1f1f;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px;font-size:10px;cursor:pointer">+ Logo</button>
+          <button type="button" id="luna-wm-add-text" style="background:#1f1f1f;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px;font-size:10px;cursor:pointer">+ Teks</button>
+        </div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:4px">Template overlay</div>
+        <div style="display:flex;gap:4px;margin-bottom:4px">
+          <input id="luna-tpl-name" placeholder="Nama template" style="flex:1;min-width:0;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:4px 6px;font-size:10px">
+          <button type="button" id="luna-tpl-save" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:4px 7px;font-size:10px;cursor:pointer">Simpan</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto auto;gap:4px;margin-bottom:8px">
+          <select id="luna-tpl-list" style="min-width:0;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:4px;font-size:10px"></select>
+          <button type="button" id="luna-tpl-apply" style="background:#e5e5e5;color:#111;border:0;border-radius:6px;padding:4px 7px;font-size:10px;cursor:pointer">Pakai</button>
+          <button type="button" id="luna-tpl-del" style="background:#232323;color:#f87171;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:4px 6px;font-size:10px;cursor:pointer">Hapus</button>
+        </div>
+        <div id="luna-wm-fields" style="margin-bottom:6px"></div>
+        <div style="color:#9ca3af;font-size:10px">Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
+        <div style="color:#9ca3af;font-size:10px">Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="50" style="width:100%">
+        <div style="margin-top:6px;color:#6b7280;font-size:9px">Geser di preview; gagang pojok untuk ukuran.</div>
       </div>
-      <div style="display:flex;gap:4px;margin-bottom:6px">
-        <input id="luna-tpl-name" placeholder="Nama template" style="flex:1;background:#191919;color:#fff;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px">
-        <button type="button" id="luna-tpl-save" style="background:rgba(255,255,255,.08);color:#fff;border:0;border-radius:7px;padding:5px 8px;font-size:10px;cursor:pointer">Simpan</button>
-      </div>
-      <div style="display:flex;gap:4px;margin-bottom:8px">
-        <select id="luna-tpl-list" style="flex:1;background:#191919;color:#fff;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px"></select>
-        <button type="button" id="luna-tpl-apply" style="background:#16a34a;color:#fff;border:0;border-radius:7px;padding:5px 7px;font-size:10px;cursor:pointer">Pakai</button>
-        <button type="button" id="luna-tpl-del" style="background:#7f1d1d;color:#fff;border:0;border-radius:7px;padding:5px 7px;font-size:10px;cursor:pointer">Hapus</button>
-      </div>
-      <div id="luna-wm-fields" style="margin-bottom:8px"></div>
-      <div>Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
-      <div>Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="50" style="width:100%">
-      <div style="margin-top:8px;color:#6b7280;font-size:10px">Klik lalu geser di preview untuk pindah; gagang pojok untuk ukuran.</div>
     `;
 
     function isiPanel(i) {
@@ -1362,7 +1363,7 @@
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
       panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
     }
-    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; panel.scrollIntoView({ block: 'nearest' }); gambarUlang(); }
+    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; panel.scrollIntoView({ block: 'nearest' }); const b = panel.querySelector('#luna-wm-body'); if (b) b.style.display = 'block'; gambarUlang(); }
 
     function mulai() {
       const audio = document.getElementById('audioSection');
@@ -1371,7 +1372,14 @@
       const kiri = document.getElementById('fvAudioExtras');
       if (kiri) kiri.appendChild(panel);
       muat();
-      const tutup = () => { aktif = -1; gambarUlang(); };
+      const body = panel.querySelector('#luna-wm-body');
+      const panah = panel.querySelector('#luna-wm-arrow');
+      const setBuka = (buka) => {
+        body.style.display = buka ? 'block' : 'none';
+      panah.textContent = buka ? '^' : 'v';
+      };
+      panel.querySelector('#luna-wm-toggle').onclick = () => setBuka(body.style.display === 'none');
+      const tutup = () => { aktif = -1; gambarUlang(); setBuka(false); };
       panel.querySelector('#luna-wm-done').onclick = tutup;
       document.addEventListener('pointerdown', (ev) => {
         if (panel.style.display === 'none') return;
