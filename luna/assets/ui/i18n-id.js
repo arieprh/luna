@@ -1214,8 +1214,8 @@
     function gaya(l, el) {
       const stage = document.getElementById('luna-wm-stage');
       const dasar = stage && stage.clientWidth ? stage.clientWidth : 300;
-      const batas = l.kind === 'text' ? 8 : 24;
-      const lebarPreview = Math.max(batas, dasar * l.size * 3);
+      const batas = l.kind === 'text' ? 6 : 16;
+      const lebarPreview = Math.max(batas, dasar * l.size);
       Object.assign(el.style, {
         position: 'absolute', left: (l.x * 100) + '%', top: (l.y * 100) + '%',
         opacity: String(l.opacity), cursor: 'move', pointerEvents: 'auto', userSelect: 'none',

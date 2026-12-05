@@ -194,8 +194,8 @@ def terapkan(project_id: str, video_path: str) -> bool:
                 f"fontcolor={warna}",
                 f"borderw={stroke}",
                 f"bordercolor=0x{stroke_color}",
-                f"x={x}",
-                f"y={y}",
+                f"x={x}-text_w/2",
+                f"y={y}-text_h/2",
             ]
             if layer.get("box"):
                 bagian += ["box=1", "boxcolor=white@0.85", "boxborderw=8"]
