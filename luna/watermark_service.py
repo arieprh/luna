@@ -178,7 +178,7 @@ def terapkan(project_id: str, video_path: str) -> bool:
             with open(temp, "w", encoding="utf-8") as fh:
                 fh.write(teks)
             font = _font(str(layer.get("font") or ""))
-            ukuran = max(10, int(W * max(0.01, min(0.2, float(layer.get("size", 0.06))))))
+            ukuran = max(6, int(W * max(0.005, min(0.2, float(layer.get("size", 0.06))))))
             warna = _warna(str(layer.get("color") or ""), "#FFFFFF") + "@" + str(
                 max(0.05, min(1.0, float(layer.get("opacity", 1)))))
             stroke = max(0, int(float(layer.get("stroke", 0))))

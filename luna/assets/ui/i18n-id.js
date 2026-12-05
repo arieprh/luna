@@ -1166,7 +1166,8 @@
     function gaya(l, el) {
       const stage = document.getElementById('luna-wm-stage');
       const dasar = stage && stage.clientWidth ? stage.clientWidth : 300;
-      const lebarPreview = Math.max(40, dasar * l.size * 3);
+      const batas = l.kind === 'text' ? 8 : 24;
+      const lebarPreview = Math.max(batas, dasar * l.size * 3);
       Object.assign(el.style, {
         position: 'absolute', left: (l.x * 100) + '%', top: (l.y * 100) + '%',
         opacity: String(l.opacity), cursor: 'move', pointerEvents: 'auto', userSelect: 'none',
@@ -1243,7 +1244,7 @@
             const lebarAwal = el.getBoundingClientRect().width;
             const ubah = (e) => {
               const lebarBaru = Math.max(24, lebarAwal + (e.clientX - sx));
-              l.size = Math.max(0.02, Math.min(0.5, lebarBaru / (box.width * 3)));
+              l.size = Math.max(0.005, Math.min(0.5, lebarBaru / (box.width * 3)));
               gaya(l, el);
               const r = el.getBoundingClientRect();
               gagang.style.left = (r.right - box.left - 7) + 'px';
@@ -1272,7 +1273,7 @@
       </div>
       <div id="luna-wm-fields" style="margin-bottom:8px"></div>
       <div>Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
-      <div>Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="2" max="50" style="width:100%">
+      <div>Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="50" style="width:100%">
       <div style="margin-top:8px;color:#6b7280;font-size:10px">Klik lalu geser di preview untuk pindah; gagang pojok untuk ukuran.</div>
     `;
 
@@ -1332,7 +1333,7 @@
       };
       panel.querySelector('#luna-wm-sz').oninput = (e) => {
         if (aktif < 0) return;
-        layers[aktif].size = Number(e.target.value) / 100;
+        layers[aktif].size = Math.max(0.005, Number(e.target.value) / 100);
         panel.querySelector('#luna-wm-szv').textContent = e.target.value + '%';
         gambarUlang(); simpan();
       };
