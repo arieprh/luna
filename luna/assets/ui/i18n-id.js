@@ -1118,22 +1118,29 @@
         img.draggable = false;
         img.style.cssText = 'position:absolute;pointer-events:auto;cursor:move;user-select:none';
         gaya(l, img);
-        if (i === aktif && l.mode !== 'frame' && !l.background) img.style.outline = '1px dashed rgba(255,255,255,.85)';
+        if (i === aktif) img.style.outline = '1px dashed rgba(255,255,255,.85)';
         img.addEventListener('pointerdown', (ev) => {
-          if (aktif !== i) { aktif = i; isiPanel(i); gambarUlang(); return; }
           ev.preventDefault();
+          if (aktif !== i) {
+            aktif = i;
+            w.querySelectorAll('img').forEach(x => { x.style.outline = 'none'; });
+            w.querySelectorAll('div[data-gagang]').forEach(x => x.remove());
+            img.style.outline = '1px dashed rgba(255,255,255,.85)';
+            isiPanel(i);
+          }
           const box = w.getBoundingClientRect();
           const pindah = (e) => {
             l.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
             l.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
             gaya(l, img);
           };
-          const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); };
+          const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); gambarUlang(); };
           window.addEventListener('pointermove', pindah);
           window.addEventListener('pointerup', lepas);
         });
-        if (i === aktif && l.mode !== 'frame' && !l.background) {
+        if (i === aktif) {
           const gagang = document.createElement('div');
+          gagang.setAttribute('data-gagang', '1');
           gagang.title = 'Geser untuk mengubah ukuran';
           Object.assign(gagang.style, {
             position: 'absolute', right: '-7px', bottom: '-7px', width: '14px', height: '14px',
@@ -1198,11 +1205,8 @@
         <img id="luna-wm-thumb" style="width:46px;height:46px;object-fit:cover;border-radius:8px;background:#0b1220">
         <span id="luna-wm-nama" style="font-size:11px;color:#9ca3af"></span>
       </div>
-      <label style="display:block;margin:6px 0"><input type="checkbox" id="luna-wm-frame"> Frame photobooth (video di tengah)</label>
       <div>Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
       <div>Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="2" max="100" style="width:100%">
-      <label style="display:block;margin-top:6px"><input type="checkbox" id="luna-wm-anim"> Watermark gerak</label>
-      <label style="display:block"><input type="checkbox" id="luna-wm-bg"> Penuh / background</label>
       <div style="margin-top:8px;color:#6b7280;font-size:10px">Geser logo langsung di preview. Berlaku saat Ekspor.</div>
     `;
 
@@ -1215,10 +1219,7 @@
       panel.querySelector('#luna-wm-sz').value = Math.round(l.size * 100);
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
       panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
-      panel.querySelector('#luna-wm-anim').checked = !!l.animated;
-      panel.querySelector('#luna-wm-frame').checked = l.mode === 'frame';
       gambarUlang();
-      panel.querySelector('#luna-wm-bg').checked = !!l.background;
     }
 
     function mulai() {
@@ -1229,12 +1230,6 @@
       muat();
       btn.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; };
       panel.querySelector('#luna-wm-close').onclick = () => { panel.style.display = 'none'; };
-      panel.querySelector('#luna-wm-frame').onchange = (e) => {
-        if (aktif < 0) return;
-        layers[aktif].mode = e.target.checked ? 'frame' : '';
-        if (e.target.checked) { layers[aktif].background = false; layers[aktif].size = 1; }
-        gambarUlang(); daftar(); simpan(); pilih(aktif);
-      };
       panel.querySelector('#luna-wm-op').oninput = (e) => {
         if (aktif < 0) return;
         layers[aktif].opacity = Number(e.target.value) / 100;
@@ -1247,8 +1242,6 @@
         panel.querySelector('#luna-wm-szv').textContent = e.target.value + '%';
         gambarUlang(); simpan();
       };
-      panel.querySelector('#luna-wm-anim').onchange = (e) => { if (aktif >= 0) { layers[aktif].animated = e.target.checked; simpan(); } };
-      panel.querySelector('#luna-wm-bg').onchange = (e) => { if (aktif >= 0) { layers[aktif].background = e.target.checked; gambarUlang(); simpan(); } };
       window.addEventListener('resize', () => { sinkron(); gambarUlang(); });
       window.addEventListener('scroll', sinkron, true);
       document.addEventListener('loadedmetadata', () => { sinkron(); gambarUlang(); }, true);
