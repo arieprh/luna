@@ -1142,15 +1142,31 @@
       if (!w) {
         w = document.createElement('div');
         w.id = 'luna-wm-stage';
-        w.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:10';
+        w.style.cssText = 'position:absolute;pointer-events:none;z-index:10';
         kotak.appendChild(w);
       }
+      const bw = kotak.clientWidth, bh = kotak.clientHeight;
+      const video = document.getElementById('videoEl');
+      const vw = video && video.videoWidth ? video.videoWidth : 0;
+      const vh = video && video.videoHeight ? video.videoHeight : 0;
+      let cw = bw, ch = bh, ox = 0, oy = 0;
+      if (vw && vh) {
+        const skala = Math.max(bw / vw, bh / vh);
+        cw = vw * skala;
+        ch = vh * skala;
+        ox = (bw - cw) / 2;
+        oy = (bh - ch) / 2;
+      }
+      Object.assign(w.style, {
+        left: ox + 'px', top: oy + 'px', width: cw + 'px', height: ch + 'px'
+      });
       return w;
     }
 
     function gaya(l, el) {
-      const kotak = document.getElementById('mediaFrameBox');
-      const lebarPreview = Math.max(40, (kotak ? kotak.clientWidth : 300) * l.size * 3);
+      const stage = document.getElementById('luna-wm-stage');
+      const dasar = stage && stage.clientWidth ? stage.clientWidth : 300;
+      const lebarPreview = Math.max(40, dasar * l.size * 3);
       Object.assign(el.style, {
         position: 'absolute', left: (l.x * 100) + '%', top: (l.y * 100) + '%',
         opacity: String(l.opacity), cursor: 'move', pointerEvents: 'auto', userSelect: 'none',
@@ -1318,6 +1334,8 @@
         gambarUlang(); simpan();
       };
       window.addEventListener('resize', () => gambarUlang());
+      const kotakVideo = document.getElementById('mediaFrameBox');
+      if (kotakVideo && window.ResizeObserver) new ResizeObserver(() => gambarUlang()).observe(kotakVideo);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
     else mulai();
