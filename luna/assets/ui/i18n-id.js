@@ -739,4 +739,75 @@
     childList: true, subtree: true, characterData: true,
     attributes: true, attributeFilter: ATRIBUT,
   });
+
+  // Panel bantuan cookies (fitur fork arieprh)
+  (() => {
+    const btn = document.createElement('button');
+    btn.id = 'luna-cookies-btn';
+    btn.type = 'button';
+    btn.title = 'Bantuan cookies YouTube';
+    btn.textContent = 'Cookies';
+    Object.assign(btn.style, {
+      position: 'fixed', right: '14px', bottom: '52px', zIndex: '999999',
+      padding: '6px 10px', borderRadius: '9px', border: '1px solid rgba(255,255,255,.2)',
+      background: 'rgba(15,23,42,.88)', color: '#fff', fontSize: '12px', cursor: 'pointer',
+      boxShadow: '0 4px 14px rgba(0,0,0,.35)'
+    });
+
+    const panel = document.createElement('div');
+    panel.id = 'luna-cookies-panel';
+    panel.style.cssText = 'position:fixed;right:14px;bottom:90px;z-index:999999;width:330px;max-width:calc(100vw - 28px);padding:14px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:13px;display:none';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b>Cookies YouTube (18+)</b>
+        <button type="button" id="luna-cookies-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <select id="luna-cookies-browser" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px">
+          <option value="edge">Edge</option><option value="chrome">Chrome</option>
+          <option value="brave">Brave</option><option value="firefox">Firefox</option>
+        </select>
+        <button type="button" id="luna-cookies-auto" style="background:#f5b301;color:#111;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">Coba otomatis</button>
+      </div>
+      <textarea id="luna-cookies-text" rows="5" placeholder="Tempel isi cookies.txt dari ekstensi browser di sini..." style="width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:11px"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" id="luna-cookies-save" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px;cursor:pointer">Simpan cookies</button>
+        <button type="button" id="luna-cookies-login" style="background:none;color:#93c5fd;border:1px solid #334155;border-radius:8px;padding:7px;cursor:pointer">Buka YouTube</button>
+      </div>
+      <div id="luna-cookies-status" style="margin-top:9px;color:#9ca3af;font-size:12px;line-height:1.4"></div>
+      <div style="margin-top:8px;color:#6b7280;font-size:11px">Tanpa ekstensi: ekspor cookies Netscape dari akun yang sudah login & terverifikasi umur, lalu tempel di atas.</div>
+    `;
+
+    function statusTeks(teks, ok) {
+      const el = panel.querySelector('#luna-cookies-status');
+      el.textContent = teks;
+      el.style.color = ok ? '#6ee7b7' : '#fca5a5';
+    }
+
+    function kirim(url, body) {
+      statusTeks('Memproses...', true);
+      fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(r => r.json()).then(d => statusTeks(d.message || (d.ok ? 'Berhasil.' : 'Gagal.'), !!d.ok))
+        .catch(e => statusTeks('Gagal menghubungi Luna: ' + e.message, false));
+    }
+
+    function pasang() {
+      if (document.getElementById('luna-cookies-btn')) return;
+      document.body.appendChild(btn);
+      document.body.appendChild(panel);
+      panel.querySelector('#luna-cookies-close').onclick = () => { panel.style.display = 'none'; };
+      panel.querySelector('#luna-cookies-auto').onclick = () =>
+        kirim('/api/settings/cookies-from-browser', { browser: panel.querySelector('#luna-cookies-browser').value });
+      panel.querySelector('#luna-cookies-save').onclick = () =>
+        kirim('/api/settings/cookies-text', { text: panel.querySelector('#luna-cookies-text').value });
+      panel.querySelector('#luna-cookies-login').onclick = () => window.open('https://www.youtube.com/', '_blank');
+      btn.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; };
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang);
+    else pasang();
+  })();
+
 })();

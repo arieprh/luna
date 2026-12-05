@@ -19,3 +19,37 @@ foreach ($f in @('luna\templates\index.html', 'luna\templates\studio.html')) {
   }
 }
 Write-Host 'Selesai. Muat ulang halaman Luna (Ctrl+F5).'
+
+# --- Pasang ulang endpoint cookies helpers setelah update upstream ---
+$appPath = Join-Path $root 'luna\app.py'
+$appText = Get-Content -LiteralPath $appPath -Raw -Encoding UTF8
+if ($appText -notmatch 'COOKIES_FROM_BROWSER_PATCH_START') {
+  $blok = @'
+# COOKIES_FROM_BROWSER_PATCH_START (ditambahkan di fork arieprh)
+class CookiesBrowserIn(BaseModel):
+    browser: str = "edge"
+
+
+class CookiesTextIn(BaseModel):
+    text: str = ""
+
+
+@app.post("/api/settings/cookies-from-browser")
+async def api_cookies_from_browser(body: CookiesBrowserIn):
+    from . import cookies_from_browser
+    return cookies_from_browser.ambil(body.browser, BASE_DIR)
+
+
+@app.post("/api/settings/cookies-text")
+async def api_cookies_text(body: CookiesTextIn):
+    from . import cookies_from_browser
+    return cookies_from_browser.simpan_teks(body.text, BASE_DIR)
+
+
+# COOKIES_FROM_BROWSER_PATCH_END
+'@
+  [System.IO.File]::AppendAllText($appPath, "`n" + $blok + "`n", [System.Text.UTF8Encoding]::new($false))
+  Write-Host "Endpoint cookies ditambahkan: luna/app.py"
+} else {
+  Write-Host "Endpoint cookies sudah ada: luna/app.py"
+}

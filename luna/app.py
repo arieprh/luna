@@ -4510,3 +4510,25 @@ try:
 except Exception as _cleanup_err:  # pragma: no cover - best effort at startup
     logger.warning(f"Could not clean old job folders or source cache: {_cleanup_err}")
 
+# COOKIES_FROM_BROWSER_PATCH_START (ditambahkan di fork arieprh)
+class CookiesBrowserIn(BaseModel):
+    browser: str = "edge"
+
+
+class CookiesTextIn(BaseModel):
+    text: str = ""
+
+
+@app.post("/api/settings/cookies-from-browser")
+async def api_cookies_from_browser(body: CookiesBrowserIn):
+    from . import cookies_from_browser
+    return cookies_from_browser.ambil(body.browser, BASE_DIR)
+
+
+@app.post("/api/settings/cookies-text")
+async def api_cookies_text(body: CookiesTextIn):
+    from . import cookies_from_browser
+    return cookies_from_browser.simpan_teks(body.text, BASE_DIR)
+
+
+# COOKIES_FROM_BROWSER_PATCH_END
