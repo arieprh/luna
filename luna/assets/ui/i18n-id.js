@@ -1180,18 +1180,29 @@
         const el = document.createElement(l.kind === 'text' ? 'div' : 'img');
         if (l.kind !== 'text') { el.src = l.url; el.draggable = false; }
         else el.textContent = l.text;
+        el.dataset.lunaLayer = '1';
         gaya(l, el);
         if (i === aktif) el.style.outline = '1px dashed rgba(255,255,255,.85)';
         el.addEventListener('pointerdown', (ev) => {
           ev.preventDefault();
-          if (aktif !== i) { aktif = i; isiPanel(i); gambarUlang(); return; }
+          if (aktif !== i) {
+            aktif = i;
+            w.querySelectorAll('[data-luna-layer]').forEach(x => { x.style.outline = 'none'; });
+            el.style.outline = '1px dashed rgba(255,255,255,.85)';
+            isiPanel(i);
+          }
           const box = w.getBoundingClientRect();
+          const sx = ev.clientX, sy = ev.clientY, lx = l.x, ly = l.y;
           const pindah = (e) => {
-            l.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
-            l.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+            l.x = Math.max(0, Math.min(1, lx + (e.clientX - sx) / box.width));
+            l.y = Math.max(0, Math.min(1, ly + (e.clientY - sy) / box.height));
             gaya(l, el);
           };
-          const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); };
+          const lepas = () => {
+            window.removeEventListener('pointermove', pindah);
+            window.removeEventListener('pointerup', lepas);
+            simpan(); gambarUlang();
+          };
           window.addEventListener('pointermove', pindah);
           window.addEventListener('pointerup', lepas);
         });
@@ -1210,10 +1221,15 @@
           gagang.addEventListener('pointerdown', (ev) => {
             ev.preventDefault(); ev.stopPropagation();
             const box = w.getBoundingClientRect();
+            const sx = ev.clientX;
+            const lebarAwal = el.getBoundingClientRect().width;
             const ubah = (e) => {
-              const lebar = Math.max(12, e.clientX - box.left - el.offsetLeft);
-              l.size = Math.max(0.02, Math.min(0.5, lebar / (box.width * 3)));
+              const lebarBaru = Math.max(24, lebarAwal + (e.clientX - sx));
+              l.size = Math.max(0.02, Math.min(0.5, lebarBaru / (box.width * 3)));
               gaya(l, el);
+              const r = el.getBoundingClientRect();
+              gagang.style.left = (r.right - box.left - 7) + 'px';
+              gagang.style.top = (r.bottom - box.top - 7) + 'px';
             };
             const lepas = () => { window.removeEventListener('pointermove', ubah); window.removeEventListener('pointerup', lepas); simpan(); };
             window.addEventListener('pointermove', ubah);
@@ -1234,7 +1250,7 @@
 
     const panel = document.createElement('div');
     panel.id = 'luna-wm-panel';
-    panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:999999;width:320px;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:300px;max-height:72vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <b>Atur Overlay</b><button type="button" id="luna-wm-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
