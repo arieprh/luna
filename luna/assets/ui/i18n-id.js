@@ -1002,146 +1002,195 @@
   })();
 
 
-  // Editor watermark/logo Studio (fork arieprh)
+  // Editor watermark/logo Studio (fork arieprh) - alur like "Add Music"
   (() => {
     const cocok = location.pathname.match(/\/studio\/([^/]+)/);
     if (!cocok) return;
     const pid = decodeURIComponent(cocok[1]);
     let layers = [];
+    let aktif = -1;
 
+    const api = (path, opt) => fetch(path, opt).then(r => r.json());
+
+    // --- tombol "Add Logo" di panel Audio, meniru tombol Add Music ---
+    function pasangTombol() {
+      const musik = document.getElementById('customAudioLabel');
+      if (!musik || document.getElementById('luna-wm-input')) return;
+      const label = musik.parentElement.cloneNode(true);
+      label.querySelector('[data-lucide="music"]')?.setAttribute('data-lucide', 'image');
+      const teks = label.querySelector('#customAudioLabel');
+      if (teks) { teks.id = 'luna-wm-label'; teks.textContent = 'Add Logo'; }
+      const input = label.querySelector('input');
+      if (input) {
+        input.id = 'luna-wm-input';
+        input.accept = 'image/png,image/jpeg,image/webp';
+        input.removeAttribute('onchange');
+        input.addEventListener('change', unggah);
+      }
+      musik.parentElement.parentElement.appendChild(label);
+      daftar();
+    }
+
+    // --- daftar aset (thumbnail) di panel Audio ---
+    function daftar() {
+      let box = document.getElementById('luna-wm-assets');
+      if (!box) {
+        const induk = document.getElementById('fvAudioExtras');
+        if (!induk) return;
+        box = document.createElement('div');
+        box.id = 'luna-wm-assets';
+        box.style.cssText = 'display:flex;flex-direction:column;gap:5px;margin-top:8px';
+        induk.appendChild(box);
+      }
+      box.innerHTML = '';
+      layers.forEach((l, i) => {
+        const baris = document.createElement('div');
+        baris.style.cssText = 'display:flex;align-items:center;gap:7px;background:#191919;border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:5px 7px;cursor:pointer';
+        const img = document.createElement('img');
+        img.src = l.url;
+        img.style.cssText = 'width:28px;height:28px;object-fit:cover;border-radius:6px;flex:none';
+        const nama = document.createElement('span');
+        nama.textContent = l.name || 'Logo';
+        nama.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#d4d4d4';
+        const hapus = document.createElement('button');
+        hapus.type = 'button';
+        hapus.textContent = '×';
+        hapus.style.cssText = 'background:none;border:0;color:#ef4444;cursor:pointer;font-size:15px';
+        hapus.onclick = (e) => { e.stopPropagation(); layers.splice(i, 1); if (aktif === i) aktif = -1; gambarUlang(); daftar(); simpan(); };
+        baris.append(img, nama, hapus);
+        baris.onclick = () => pilih(i);
+        box.appendChild(baris);
+      });
+    }
+
+    async function unggah(ev) {
+      for (const file of ev.target.files) {
+        const r = await api(`/api/studio/${encodeURIComponent(pid)}/watermark?filename=${encodeURIComponent(file.name)}`, {
+          method: 'POST', body: file
+        }).catch(e => ({ detail: e.message }));
+        if (r.detail || r.error) { continue; }
+        layers.push({ id: r.id, url: r.url, name: r.name, x: 0.85, y: 0.1, size: 0.16, opacity: 1, animated: false, background: false });
+      }
+      ev.target.value = '';
+      gambarUlang(); daftar(); simpan();
+      if (layers.length) pilih(layers.length - 1);
+    }
+
+    async function muat() {
+      try {
+        const r = await api(`/api/studio/${encodeURIComponent(pid)}/watermarks`);
+        layers = Array.isArray(r.layers) ? r.layers : [];
+        gambarUlang(); daftar();
+      } catch (e) { /* abaikan */ }
+    }
+
+    async function simpan() {
+      await api(`/api/studio/${encodeURIComponent(pid)}/watermarks`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ layers })
+      }).catch(() => {});
+    }
+
+    // --- overlay preview: pembungkus yang mengikuti video ---
+    function bungkus() {
+      const video = document.querySelector('video');
+      if (!video || !video.parentElement) return null;
+      const parent = video.parentElement;
+      if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+      let w = document.getElementById('luna-wm-stage');
+      if (!w) {
+        w = document.createElement('div');
+        w.id = 'luna-wm-stage';
+        w.style.cssText = 'position:absolute;pointer-events:none;z-index:20';
+        parent.appendChild(w);
+      }
+      const vr = video.getBoundingClientRect(), pr = parent.getBoundingClientRect();
+      Object.assign(w.style, {
+        left: (vr.left - pr.left) + 'px', top: (vr.top - pr.top) + 'px',
+        width: vr.width + 'px', height: vr.height + 'px'
+      });
+      return w;
+    }
+
+    function gambarUlang() {
+      const w = bungkus();
+      if (!w) return;
+      w.innerHTML = '';
+      layers.forEach((l, i) => {
+        const img = document.createElement('img');
+        img.src = l.url;
+        img.draggable = false;
+        img.style.cssText = 'position:absolute;pointer-events:auto;cursor:move;user-select:none';
+        gaya(l, img);
+        img.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          const box = w.getBoundingClientRect();
+          const pindah = (e) => {
+            l.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
+            l.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+            gaya(l, img);
+          };
+          const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); };
+          window.addEventListener('pointermove', pindah);
+          window.addEventListener('pointerup', lepas);
+        });
+        w.appendChild(img);
+      });
+    }
+
+    function gaya(l, img) {
+      if (l.background) {
+        Object.assign(img.style, { left: '0', top: '0', width: '100%', height: '100%', objectFit: 'cover', opacity: String(l.opacity), transform: 'none' });
+      } else {
+        Object.assign(img.style, {
+          left: (l.x * 100) + '%', top: (l.y * 100) + '%', width: (l.size * 100) + '%',
+          height: 'auto', objectFit: 'contain', opacity: String(l.opacity), transform: 'translate(-50%,-50%)'
+        });
+      }
+    }
+
+    // --- panel kontrol dari tombol header "Logo" ---
     const btn = document.createElement('button');
     btn.id = 'luna-wm-btn';
     btn.type = 'button';
     btn.textContent = 'Logo';
-    btn.title = 'Watermark / logo';
-    const induk = document.getElementById('btnExportWorkspace')?.parentElement;
-    if (induk) btn.className = 'export-pill-btn';
-    else Object.assign(btn.style, {
-      position: 'fixed', right: '8px', bottom: '52px', zIndex: '999999',
-      padding: '3px 6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.14)',
-      background: 'rgba(15,23,42,.7)', color: '#d1d5db', fontSize: '10px', cursor: 'pointer', opacity: '.8'
-    });
+    btn.title = 'Atur watermark / logo';
+    const indukHeader = document.getElementById('btnExportWorkspace')?.parentElement;
+    if (indukHeader) btn.className = 'export-pill-btn';
+    else Object.assign(btn.style, { position: 'fixed', right: '8px', bottom: '52px', zIndex: '999999', padding: '3px 6px', fontSize: '10px' });
 
     const panel = document.createElement('div');
     panel.id = 'luna-wm-panel';
-    panel.style.cssText = 'position:fixed;right:8px;bottom:78px;z-index:999999;width:310px;max-width:calc(100vw - 16px);padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:999999;width:300px;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <b>Watermark / Logo</b><button type="button" id="luna-wm-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
+        <b>Atur Logo</b><button type="button" id="luna-wm-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
       </div>
-      <input type="file" id="luna-wm-file" accept="image/png,image/jpeg,image/webp" multiple style="width:100%;font-size:11px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
+        <img id="luna-wm-thumb" style="width:46px;height:46px;object-fit:cover;border-radius:8px;background:#0b1220">
+        <span id="luna-wm-nama" style="font-size:11px;color:#9ca3af"></span>
+      </div>
       <select id="luna-wm-preset" style="width:100%;margin-bottom:8px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px;font-size:11px">
-        <option value="">Preset ukuran / frame...</option>
+        <option value="">Preset frame...</option>
         <option value="small">Logo kecil - kanan atas</option>
         <option value="banner-top">Banner atas</option>
         <option value="banner-bottom">Banner bawah</option>
         <option value="center">Tengah</option>
         <option value="full">Penuh / background</option>
       </select>
-      <div id="luna-wm-list" style="max-height:110px;overflow:auto;margin-bottom:8px"></div>
-      <div id="luna-wm-controls" style="border-top:1px solid rgba(255,255,255,.1);padding-top:8px;display:none">
-        <div>Opasitas <span id="luna-wm-opv"></span></div>
-        <input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
-        <div>Ukuran <span id="luna-wm-szv"></span></div>
-        <input type="range" id="luna-wm-sz" min="2" max="100" style="width:100%">
-        <label style="display:block;margin-top:5px"><input type="checkbox" id="luna-wm-anim"> Watermark gerak</label>
-        <label style="display:block"><input type="checkbox" id="luna-wm-bg"> Penuh / background</label>
-        <div style="display:flex;gap:6px;margin-top:6px">
-          <button type="button" id="luna-wm-save" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:6px;cursor:pointer">Simpan</button>
-          <button type="button" id="luna-wm-del" style="background:#7f1d1d;color:#fff;border:0;border-radius:8px;padding:6px;cursor:pointer">Hapus</button>
-        </div>
-      </div>
-      <div id="luna-wm-status" style="margin-top:7px;color:#9ca3af;font-size:11px"></div>
-      <div style="margin-top:6px;color:#6b7280;font-size:10px">Geser gambar di preview untuk menaruh posisi. Berlaku saat Ekspor.</div>
+      <div>Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
+      <div>Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="2" max="100" style="width:100%">
+      <label style="display:block;margin-top:6px"><input type="checkbox" id="luna-wm-anim"> Watermark gerak</label>
+      <label style="display:block"><input type="checkbox" id="luna-wm-bg"> Penuh / background</label>
+      <div style="margin-top:8px;color:#6b7280;font-size:10px">Geser logo langsung di preview. Berlaku saat Ekspor.</div>
     `;
 
-    function status(t, ok) {
-      const e = panel.querySelector('#luna-wm-status');
-      e.textContent = t; e.style.color = ok ? '#6ee7b7' : '#fca5a5';
-    }
-    async function muat() {
-      try {
-        const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/watermarks`).then(x => x.json());
-        layers = Array.isArray(r.layers) ? r.layers : [];
-        layers.forEach(pasang);
-        daftar();
-      } catch (e) { status('Gagal memuat: ' + e.message, false); }
-    }
-    async function simpan() {
-      try {
-        const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/watermarks`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ layers })
-        }).then(x => x.json());
-        status(r.ok ? 'Tersimpan. Klik Ekspor untuk hasil akhir.' : 'Gagal menyimpan.', !!r.ok);
-      } catch (e) { status('Gagal menyimpan: ' + e.message, false); }
-    }
-    function indukVideo() {
-      const v = document.querySelector('video');
-      if (!v || !v.parentElement) return null;
-      const p = v.parentElement;
-      if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
-      return p;
-    }
-    function pasang(layer) {
-      const p = indukVideo();
-      if (!p) return;
-      let img = document.getElementById('luna-wm-img-' + layer.id);
-      if (!img) {
-        img = document.createElement('img');
-        img.id = 'luna-wm-img-' + layer.id;
-        img.src = layer.url;
-        img.draggable = false;
-        p.appendChild(img);
-        img.addEventListener('pointerdown', (ev) => {
-          ev.preventDefault();
-          const box = p.getBoundingClientRect();
-          const pindah = (e) => {
-            layer.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
-            layer.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
-            gaya(layer, img);
-          };
-          const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); };
-          window.addEventListener('pointermove', pindah);
-          window.addEventListener('pointerup', lepas);
-        });
-      }
-      gaya(layer, img);
-    }
-    function gaya(layer, img) {
-      if (!img) return;
-      const video = document.querySelector('video');
-      const parent = indukVideo();
-      if (!video || !parent) return;
-      const vr = video.getBoundingClientRect(), pr = parent.getBoundingClientRect();
-      const latar = !!layer.background;
-      const lebar = latar ? vr.width : Math.max(12, vr.width * layer.size);
-      const tinggi = latar ? vr.height : (img.naturalWidth ? lebar * img.naturalHeight / img.naturalWidth : lebar * 0.4);
-      const x = (vr.left - pr.left) + (latar ? 0 : layer.x * vr.width - lebar / 2);
-      const y = (vr.top - pr.top) + (latar ? 0 : layer.y * vr.height - tinggi / 2);
-      Object.assign(img.style, {
-        position: 'absolute', left: x + 'px', top: y + 'px', width: lebar + 'px', height: tinggi + 'px',
-        objectFit: latar ? 'cover' : 'contain', opacity: String(layer.opacity),
-        transform: 'none', zIndex: '20', cursor: 'move', pointerEvents: 'auto', userSelect: 'none'
-      });
-    }
-    function daftar() {
-      const box = panel.querySelector('#luna-wm-list');
-      box.innerHTML = '';
-      layers.forEach((l, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = (l.name || l.id) + (l.background ? ' (background)' : '');
-        b.style.cssText = 'display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:0;color:#e5e7eb;padding:5px 7px;margin-bottom:4px;border-radius:6px;cursor:pointer;font-size:11px';
-        b.onclick = () => pilih(i);
-        box.appendChild(b);
-      });
-      panel.querySelector('#luna-wm-controls').style.display = layers.length ? 'block' : 'none';
-    }
-    let aktif = -1;
     function pilih(i) {
       aktif = i;
       const l = layers[i];
+      if (!l) return;
+      panel.querySelector('#luna-wm-thumb').src = l.url;
+      panel.querySelector('#luna-wm-nama').textContent = l.name || 'Logo';
       panel.querySelector('#luna-wm-op').value = Math.round(l.opacity * 100);
       panel.querySelector('#luna-wm-sz').value = Math.round(l.size * 100);
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
@@ -1149,90 +1198,47 @@
       panel.querySelector('#luna-wm-anim').checked = !!l.animated;
       panel.querySelector('#luna-wm-bg').checked = !!l.background;
     }
-    function pasang() {
-      document.querySelectorAll('[id^="luna-wm-img-"]').forEach(x => x.remove());
-      layers.forEach(l => pasangSatu(l));
-    }
-
-    function pasangSatu(layer) {
-      const p = indukVideo();
-      if (!p) return;
-      const img = document.createElement('img');
-      img.id = 'luna-wm-img-' + layer.id;
-      img.src = layer.url;
-      img.draggable = false;
-      p.appendChild(img);
-      img.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault();
-        const box = p.getBoundingClientRect();
-        const pindah = (e) => {
-          layer.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
-          layer.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
-          gaya(layer, img);
-        };
-        const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); };
-        window.addEventListener('pointermove', pindah);
-        window.addEventListener('pointerup', lepas);
-      });
-      gaya(layer, img);
-    }
 
     function mulai() {
-      if (induk) induk.insertBefore(btn, document.getElementById('btnExportWorkspace'));
+      if (indukHeader) indukHeader.insertBefore(btn, document.getElementById('btnExportWorkspace'));
       else document.body.appendChild(btn);
       document.body.appendChild(panel);
-      btn.onclick = () => {
-        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-        if (panel.style.display === 'block') {
-          Object.assign(panel.style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)', right: 'auto', bottom: 'auto' });
-          pasang(); muat();
-        }
-      };
-      window.addEventListener('resize', () => pasang());
+      pasangTombol();
+      muat();
+      btn.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; };
       panel.querySelector('#luna-wm-close').onclick = () => { panel.style.display = 'none'; };
-      panel.querySelector('#luna-wm-file').onchange = async (ev) => {
-        for (const file of ev.target.files) {
-          const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/watermark?filename=${encodeURIComponent(file.name)}`, {
-            method: 'POST', body: file
-          }).then(x => x.json()).catch(e => ({ error: e.message }));
-          if (r.error || r.detail) { status(r.error || r.detail, false); continue; }
-          layers.push({ id: r.id, url: r.url, name: r.name, x: 0.5, y: 0.12, size: 0.18, opacity: 1, animated: false, background: false });
-        }
-        pasang(); daftar(); simpan();
-        ev.target.value = '';
-      };
       panel.querySelector('#luna-wm-preset').onchange = (e) => {
         if (aktif < 0) return;
         const set = {
-          small: { size: 0.14, x: 0.86, y: 0.09, background: false },
+          small: { size: 0.14, x: 0.86, y: 0.1, background: false },
           'banner-top': { size: 0.9, x: 0.5, y: 0.14, background: false },
           'banner-bottom': { size: 0.9, x: 0.5, y: 0.86, background: false },
           center: { size: 0.4, x: 0.5, y: 0.5, background: false },
           full: { size: 1, x: 0.5, y: 0.5, background: true },
         }[e.target.value];
         if (!set) return;
-        Object.assign(layers[aktif], set);
-        pasang(); daftar(); simpan();
+        Object.assign(layers[aktif], set); gambarUlang(); daftar(); simpan(); pilih(aktif);
       };
       panel.querySelector('#luna-wm-op').oninput = (e) => {
         if (aktif < 0) return;
         layers[aktif].opacity = Number(e.target.value) / 100;
         panel.querySelector('#luna-wm-opv').textContent = e.target.value + '%';
-        pasang(); simpan();
+        gambarUlang(); simpan();
       };
       panel.querySelector('#luna-wm-sz').oninput = (e) => {
         if (aktif < 0) return;
         layers[aktif].size = Number(e.target.value) / 100;
         panel.querySelector('#luna-wm-szv').textContent = e.target.value + '%';
-        pasang(); simpan();
+        gambarUlang(); simpan();
       };
       panel.querySelector('#luna-wm-anim').onchange = (e) => { if (aktif >= 0) { layers[aktif].animated = e.target.checked; simpan(); } };
-      panel.querySelector('#luna-wm-bg').onchange = (e) => { if (aktif >= 0) { layers[aktif].background = e.target.checked; pasang(); simpan(); } };
-      panel.querySelector('#luna-wm-save').onclick = simpan;
-      panel.querySelector('#luna-wm-del').onclick = () => {
-        if (aktif < 0) return;
-        layers.splice(aktif, 1); aktif = -1; pasang(); daftar(); simpan();
-      };
+      panel.querySelector('#luna-wm-bg').onchange = (e) => { if (aktif >= 0) { layers[aktif].background = e.target.checked; gambarUlang(); simpan(); } };
+      window.addEventListener('resize', () => gambarUlang());
+      document.addEventListener('loadedmetadata', () => gambarUlang(), true);
+      new MutationObserver((muts) => {
+        if (muts.some(m => (m.target.id === 'luna-wm-stage') || (m.target.closest && m.target.closest('#luna-wm-stage')))) return;
+        gambarUlang();
+      }).observe(document.body, { childList: true, subtree: true });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
     else mulai();
