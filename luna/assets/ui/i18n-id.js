@@ -824,6 +824,10 @@
   const dilewati = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA']);
   const asliTeks = new WeakMap();
   const asliAttr = new WeakMap();
+  const ubahSendiri = new WeakSet();
+  const ubahAttr = new WeakMap();
+  function tandaiAttr(el, a) { let set = ubahAttr.get(el); if (!set) { set = new Set(); ubahAttr.set(el, set); } set.add(a); }
+  function hapusTandaAttr(el, a) { const set = ubahAttr.get(el); if (set && set.has(a)) { set.delete(a); return true; } return false; }
   const query = new URLSearchParams(location.search).get('lang');
   let bahasa = query || localStorage.getItem('luna_bahasa') || 'id';
   if (query) localStorage.setItem('luna_bahasa', query);
@@ -841,9 +845,10 @@
     const v = arti(k);
     if (bahasa === 'id' && v && v !== k) {
       const baru = asli.replace(k, v);
-      if (node.nodeValue !== baru) node.nodeValue = baru;
+      if (node.nodeValue !== baru) { node.nodeValue = baru; ubahSendiri.add(node); }
     } else if (bahasa === 'en' && node.nodeValue !== asli) {
       node.nodeValue = asli;
+      ubahSendiri.add(node);
     }
   }
 
@@ -857,9 +862,10 @@
     const v = arti(k);
     if (bahasa === 'id' && v && v !== k) {
       const baru = asli.replace(k, v);
-      if (el.getAttribute(a) !== baru) el.setAttribute(a, baru);
+      if (el.getAttribute(a) !== baru) { el.setAttribute(a, baru); tandaiAttr(el, a); }
     } else if (bahasa === 'en' && el.getAttribute(a) !== asli) {
       el.setAttribute(a, asli);
+      tandaiAttr(el, a);
     }
   }
 
@@ -914,11 +920,25 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
   else mulai();
 
-  let timer = null;
-  const amati = new MutationObserver(() => {
+  const amati = new MutationObserver((muts) => {
     if (bahasa !== 'id') return;
-    clearTimeout(timer);
-    timer = setTimeout(() => jalankan(), 120);
+    for (const m of muts) {
+      if (m.type === 'characterData') {
+        if (ubahSendiri.has(m.target)) { ubahSendiri.delete(m.target); continue; }
+        asliTeks.delete(m.target);
+        teksNode(m.target);
+      } else if (m.type === 'attributes' && m.attributeName) {
+        if (hapusTandaAttr(m.target, m.attributeName)) continue;
+        const peta = asliAttr.get(m.target);
+        if (peta) peta.delete(m.attributeName);
+        atributNode(m.target, m.attributeName);
+      } else if (m.type === 'childList') {
+        m.addedNodes.forEach((n) => {
+          if (n.nodeType === 3) teksNode(n);
+          else if (n.nodeType === 1) jalankan(n);
+        });
+      }
+    }
   });
   amati.observe(document.documentElement, {
     childList: true, subtree: true, characterData: true,
