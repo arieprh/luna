@@ -1242,17 +1242,10 @@
       });
     }
 
-    // panel kontrol
-    const btn = document.createElement('button');
-    btn.id = 'luna-wm-btn'; btn.type = 'button'; btn.textContent = 'Logo/Teks';
-    btn.title = 'Atur overlay';
-    const indukHeader = document.getElementById('btnExportWorkspace')?.parentElement;
-    if (indukHeader) btn.className = 'export-pill-btn';
-    else Object.assign(btn.style, { position: 'fixed', right: '8px', bottom: '52px', zIndex: '999999', padding: '3px 6px', fontSize: '10px' });
-
+    // panel kontrol inline di panel kiri
     const panel = document.createElement('div');
     panel.id = 'luna-wm-panel';
-    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:300px;max-height:72vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.style.cssText = 'margin-top:8px;padding:10px;border-radius:10px;background:#141414;border:1px solid rgba(255,255,255,.08);font-size:12px;display:none';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <b>Atur Overlay</b><button type="button" id="luna-wm-done" style="background:#2563eb;color:#fff;border:0;border-radius:7px;padding:3px 8px;font-size:11px;cursor:pointer">Selesai</button>
@@ -1297,19 +1290,13 @@
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
       panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
     }
-    function pilih(i) { aktif = i; isiPanel(i); gambarUlang(); }
+    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; gambarUlang(); }
 
     function mulai() {
-      if (indukHeader) indukHeader.insertBefore(btn, document.getElementById('btnExportWorkspace'));
-      else document.body.appendChild(btn);
-      document.body.appendChild(panel);
+      const kiri = document.getElementById('fvAudioExtras');
+      if (kiri) kiri.appendChild(panel);
       pasangTombol(); muat();
       const tutup = () => { panel.style.display = 'none'; aktif = -1; gambarUlang(); };
-      btn.onclick = () => {
-        if (panel.style.display === 'none') panel.style.display = 'block';
-        else tutup();
-        gambarUlang();
-      };
       panel.querySelector('#luna-wm-done').onclick = tutup;
       document.addEventListener('pointerdown', (ev) => {
         if (panel.style.display === 'none') return;
