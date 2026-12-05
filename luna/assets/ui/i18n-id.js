@@ -1440,6 +1440,7 @@
       };
       panel.querySelector('#luna-wm-toggle').onclick = () => setBuka(body.style.display === 'none');
       const tutup = () => { aktif = -1; setBuka(false); gambarUlang(); };
+      window.__lunaSimpanOverlay = () => simpan();
       const finput = panel.querySelector('#luna-wm-input');
       if (finput) finput.addEventListener('change', unggah);
 
@@ -1553,5 +1554,89 @@
   })();
 
 
+
+
+  // Batch export/download Studio (fork arieprh)
+  (() => {
+    if (!location.pathname.match(/\/studio\//)) return;
+    const btn = document.createElement('button');
+    btn.id = 'luna-batch-btn'; btn.type = 'button'; btn.textContent = 'Batch';
+    btn.className = 'export-pill-btn'; btn.title = 'Export / download beberapa klip';
+    const panel = document.createElement('div');
+    panel.id = 'luna-batch-panel';
+    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:300px;max-height:80vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b>Batch Klip</b><button type="button" id="luna-batch-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
+      </div>
+      <button type="button" id="luna-batch-all" style="width:100%;margin-bottom:6px;background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:11px;cursor:pointer">Pilih semua / batal</button>
+      <div id="luna-batch-list" style="display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow-y:auto"></div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button type="button" id="luna-batch-download" style="flex:1;background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px;font-size:11px;cursor:pointer">Download</button>
+        <button type="button" id="luna-batch-export" style="flex:1;background:#e5e5e5;color:#111;border:0;border-radius:7px;padding:6px;font-size:11px;cursor:pointer">Export</button>
+      </div>
+      <div id="luna-batch-status" style="margin-top:6px;color:#9ca3af;font-size:11px"></div>
+    `;
+
+    function daftar() {
+      const box = panel.querySelector('#luna-batch-list');
+      box.innerHTML = '';
+      const clips = (typeof WORKSPACE_CLIPS !== 'undefined' && Array.isArray(WORKSPACE_CLIPS)) ? WORKSPACE_CLIPS : [];
+      clips.forEach((c, i) => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex;align-items:center;gap:7px;background:#191919;border:1px solid rgba(255,255,255,.06);border-radius:7px;padding:5px 7px;font-size:11px';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.value = c.id;
+        const sp = document.createElement('span');
+        sp.textContent = (i + 1) + '. ' + (c.title || c.id);
+        sp.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+        label.append(cb, sp);
+        box.appendChild(label);
+      });
+    }
+
+    async function proses(mode) {
+      const status = (t) => { panel.querySelector('#luna-batch-status').textContent = t; };
+      if (typeof state === 'undefined' || state.exporting) return status('Sedang render, tunggu dulu.');
+      const ids = Array.from(panel.querySelectorAll('#luna-batch-list input:checked')).map((x) => x.value);
+      if (!ids.length) return status('Pilih minimal satu klip.');
+      const asal = state.activeIdx;
+      for (let n = 0; n < ids.length; n++) {
+        const id = ids[n];
+        const index = WORKSPACE_CLIPS.findIndex((c) => c.id === id);
+        if (index < 0) continue;
+        status((mode === 'workspace' ? 'Export' : 'Download') + ' ' + (n + 1) + '/' + ids.length + '...');
+        selectWorkspaceClip(index);
+        await new Promise((r) => setTimeout(r, 550));
+        if (typeof persistDraftToServer === 'function') await persistDraftToServer(false).catch(() => {});
+        if (window.__lunaSimpanOverlay) await window.__lunaSimpanOverlay().catch(() => {});
+        await runStudioRenderJob(mode);
+        await new Promise((r) => setTimeout(r, 900));
+      }
+      selectWorkspaceClip(asal);
+      status('Selesai ' + ids.length + ' klip.');
+    }
+
+    function mulai() {
+      const induk = document.getElementById('btnExportWorkspace')?.parentElement;
+      if (induk) induk.insertBefore(btn, document.getElementById('btnExportWorkspace'));
+      else document.body.appendChild(btn);
+      document.body.appendChild(panel);
+      btn.onclick = () => {
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        if (panel.style.display === 'block') daftar();
+      };
+      panel.querySelector('#luna-batch-close').onclick = () => { panel.style.display = 'none'; };
+      panel.querySelector('#luna-batch-all').onclick = () => {
+        const cbs = Array.from(panel.querySelectorAll('#luna-batch-list input'));
+        const all = cbs.every((x) => x.checked);
+        cbs.forEach((x) => { x.checked = !all; });
+      };
+      panel.querySelector('#luna-batch-download').onclick = () => proses('download');
+      panel.querySelector('#luna-batch-export').onclick = () => proses('workspace');
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
+    else mulai();
+  })();
 
 })();
