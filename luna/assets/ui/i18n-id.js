@@ -998,4 +998,205 @@
     else pasang();
   })();
 
+
+  // Editor watermark/logo Studio (fork arieprh)
+  (() => {
+    const cocok = location.pathname.match(/\/studio\/([^/]+)/);
+    if (!cocok) return;
+    const pid = decodeURIComponent(cocok[1]);
+    let layers = [];
+
+    const btn = document.createElement('button');
+    btn.id = 'luna-wm-btn';
+    btn.type = 'button';
+    btn.textContent = 'Logo';
+    btn.title = 'Watermark / logo';
+    Object.assign(btn.style, {
+      position: 'fixed', right: '8px', bottom: '52px', zIndex: '999999',
+      padding: '3px 6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.14)',
+      background: 'rgba(15,23,42,.7)', color: '#d1d5db', fontSize: '10px', cursor: 'pointer', opacity: '.8'
+    });
+
+    const panel = document.createElement('div');
+    panel.id = 'luna-wm-panel';
+    panel.style.cssText = 'position:fixed;right:8px;bottom:78px;z-index:999999;width:310px;max-width:calc(100vw - 16px);padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b>Watermark / Logo</b><button type="button" id="luna-wm-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
+      </div>
+      <input type="file" id="luna-wm-file" accept="image/png,image/jpeg,image/webp" multiple style="width:100%;font-size:11px;margin-bottom:8px">
+      <div id="luna-wm-list" style="max-height:110px;overflow:auto;margin-bottom:8px"></div>
+      <div id="luna-wm-controls" style="border-top:1px solid rgba(255,255,255,.1);padding-top:8px;display:none">
+        <div>Opasitas <span id="luna-wm-opv"></span></div>
+        <input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
+        <div>Ukuran <span id="luna-wm-szv"></span></div>
+        <input type="range" id="luna-wm-sz" min="2" max="100" style="width:100%">
+        <label style="display:block;margin-top:5px"><input type="checkbox" id="luna-wm-anim"> Watermark gerak</label>
+        <label style="display:block"><input type="checkbox" id="luna-wm-bg"> Penuh / background</label>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button type="button" id="luna-wm-save" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:6px;cursor:pointer">Simpan</button>
+          <button type="button" id="luna-wm-del" style="background:#7f1d1d;color:#fff;border:0;border-radius:8px;padding:6px;cursor:pointer">Hapus</button>
+        </div>
+      </div>
+      <div id="luna-wm-status" style="margin-top:7px;color:#9ca3af;font-size:11px"></div>
+      <div style="margin-top:6px;color:#6b7280;font-size:10px">Geser gambar di preview untuk menaruh posisi. Berlaku saat Ekspor.</div>
+    `;
+
+    function status(t, ok) {
+      const e = panel.querySelector('#luna-wm-status');
+      e.textContent = t; e.style.color = ok ? '#6ee7b7' : '#fca5a5';
+    }
+    async function muat() {
+      try {
+        const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/watermarks`).then(x => x.json());
+        layers = Array.isArray(r.layers) ? r.layers : [];
+        layers.forEach(pasang);
+        daftar();
+      } catch (e) { status('Gagal memuat: ' + e.message, false); }
+    }
+    async function simpan() {
+      try {
+        const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/watermarks`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ layers })
+        }).then(x => x.json());
+        status(r.ok ? 'Tersimpan. Klik Ekspor untuk hasil akhir.' : 'Gagal menyimpan.', !!r.ok);
+      } catch (e) { status('Gagal menyimpan: ' + e.message, false); }
+    }
+    function indukVideo() {
+      const v = document.querySelector('video');
+      if (!v || !v.parentElement) return null;
+      const p = v.parentElement;
+      if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
+      return p;
+    }
+    function pasang(layer) {
+      const p = indukVideo();
+      if (!p) return;
+      let img = document.getElementById('luna-wm-img-' + layer.id);
+      if (!img) {
+        img = document.createElement('img');
+        img.id = 'luna-wm-img-' + layer.id;
+        img.src = layer.url;
+        img.draggable = false;
+        p.appendChild(img);
+        img.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          const box = p.getBoundingClientRect();
+          const pindah = (e) => {
+            layer.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
+            layer.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+            gaya(layer, img);
+          };
+          const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); };
+          window.addEventListener('pointermove', pindah);
+          window.addEventListener('pointerup', lepas);
+        });
+      }
+      gaya(layer, img);
+    }
+    function gaya(layer, img) {
+      if (!img) return;
+      Object.assign(img.style, {
+        position: 'absolute', left: (layer.x * 100) + '%', top: (layer.y * 100) + '%',
+        width: (layer.size * 100) + '%', opacity: String(layer.opacity),
+        transform: 'translate(-50%, -50%)', zIndex: '20', cursor: 'move',
+        pointerEvents: 'auto', userSelect: 'none'
+      });
+    }
+    function daftar() {
+      const box = panel.querySelector('#luna-wm-list');
+      box.innerHTML = '';
+      layers.forEach((l, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = (l.name || l.id) + (l.background ? ' (background)' : '');
+        b.style.cssText = 'display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:0;color:#e5e7eb;padding:5px 7px;margin-bottom:4px;border-radius:6px;cursor:pointer;font-size:11px';
+        b.onclick = () => pilih(i);
+        box.appendChild(b);
+      });
+      panel.querySelector('#luna-wm-controls').style.display = layers.length ? 'block' : 'none';
+    }
+    let aktif = -1;
+    function pilih(i) {
+      aktif = i;
+      const l = layers[i];
+      panel.querySelector('#luna-wm-op').value = Math.round(l.opacity * 100);
+      panel.querySelector('#luna-wm-sz').value = Math.round(l.size * 100);
+      panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
+      panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
+      panel.querySelector('#luna-wm-anim').checked = !!l.animated;
+      panel.querySelector('#luna-wm-bg').checked = !!l.background;
+    }
+    function pasang() {
+      document.querySelectorAll('[id^="luna-wm-img-"]').forEach(x => x.remove());
+      layers.forEach(l => pasangSatu(l));
+    }
+
+    function pasangSatu(layer) {
+      const p = indukVideo();
+      if (!p) return;
+      const img = document.createElement('img');
+      img.id = 'luna-wm-img-' + layer.id;
+      img.src = layer.url;
+      img.draggable = false;
+      p.appendChild(img);
+      img.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        const box = p.getBoundingClientRect();
+        const pindah = (e) => {
+          layer.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
+          layer.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+          gaya(layer, img);
+        };
+        const lepas = () => { window.removeEventListener('pointermove', pindah); window.removeEventListener('pointerup', lepas); simpan(); };
+        window.addEventListener('pointermove', pindah);
+        window.addEventListener('pointerup', lepas);
+      });
+      gaya(layer, img);
+    }
+
+    function mulai() {
+      document.body.appendChild(btn);
+      document.body.appendChild(panel);
+      btn.onclick = () => {
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        if (panel.style.display === 'block') { pasang(); muat(); }
+      };
+      panel.querySelector('#luna-wm-close').onclick = () => { panel.style.display = 'none'; };
+      panel.querySelector('#luna-wm-file').onchange = async (ev) => {
+        for (const file of ev.target.files) {
+          const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/watermark?filename=${encodeURIComponent(file.name)}`, {
+            method: 'POST', body: file
+          }).then(x => x.json()).catch(e => ({ error: e.message }));
+          if (r.error || r.detail) { status(r.error || r.detail, false); continue; }
+          layers.push({ id: r.id, url: r.url, name: r.name, x: 0.5, y: 0.12, size: 0.18, opacity: 1, animated: false, background: false });
+        }
+        pasang(); daftar(); simpan();
+        ev.target.value = '';
+      };
+      panel.querySelector('#luna-wm-op').oninput = (e) => {
+        if (aktif < 0) return;
+        layers[aktif].opacity = Number(e.target.value) / 100;
+        panel.querySelector('#luna-wm-opv').textContent = e.target.value + '%';
+        pasang(); simpan();
+      };
+      panel.querySelector('#luna-wm-sz').oninput = (e) => {
+        if (aktif < 0) return;
+        layers[aktif].size = Number(e.target.value) / 100;
+        panel.querySelector('#luna-wm-szv').textContent = e.target.value + '%';
+        pasang(); simpan();
+      };
+      panel.querySelector('#luna-wm-anim').onchange = (e) => { if (aktif >= 0) { layers[aktif].animated = e.target.checked; simpan(); } };
+      panel.querySelector('#luna-wm-bg').onchange = (e) => { if (aktif >= 0) { layers[aktif].background = e.target.checked; pasang(); simpan(); } };
+      panel.querySelector('#luna-wm-save').onclick = simpan;
+      panel.querySelector('#luna-wm-del').onclick = () => {
+        if (aktif < 0) return;
+        layers.splice(aktif, 1); aktif = -1; pasang(); daftar(); simpan();
+      };
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
+    else mulai();
+  })();
+
 })();
