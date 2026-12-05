@@ -140,8 +140,27 @@ def terapkan(project_id: str, video_path: str) -> bool:
 
     filters = []
     base = "0:v"
+    bingkai = next(
+        ((i, layer, img) for i, (layer, img) in enumerate(gambar, start=1)
+         if layer.get("mode") == "frame" or layer.get("frame")),
+        None,
+    )
+    if bingkai:
+        nomor, _, _ = bingkai
+        filters.append(
+            f"[{nomor}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}[latar]"
+        )
+        vw, vh = int(W * 0.78), int(H * 0.78)
+        filters.append(
+            f"[0:v]scale={vw}:{vh}:force_original_aspect_ratio=decrease[vidtengah]"
+        )
+        filters.append("[latar][vidtengah]overlay=(W-w)/2:(H-h)/2[base]")
+        base = "base"
+
     for i, (layer, _) in enumerate(gambar, start=1):
-        latar = bool(layer.get("background"))
+        if bingkai and i == bingkai[0]:
+            continue
+        latar = bool(layer.get("background")) or bool(layer.get("frame"))
         op = max(0.05, min(1.0, float(layer.get("opacity", 1))))
         if latar:
             skala = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
