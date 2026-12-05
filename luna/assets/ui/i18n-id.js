@@ -1322,7 +1322,7 @@
     panel.id = 'luna-wm-panel';
     panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:300px;max-height:82vh;overflow-y:auto;padding:10px;border-radius:10px;background:#141414;border:1px solid rgba(255,255,255,.08);font-size:12px;display:none';
     panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="position:sticky;top:0;z-index:6;background:#141414;display:flex;justify-content:space-between;align-items:center;padding-bottom:6px">
         <button type="button" id="luna-wm-toggle" style="background:none;border:0;color:#e5e5e5;font-size:12px;font-weight:600;cursor:pointer;padding:0">Atur Overlay <span id="luna-wm-arrow">v</span></button>
         <button type="button" id="luna-wm-done" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer">Tutup</button>
       </div>
