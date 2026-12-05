@@ -1327,7 +1327,7 @@
             const ubah = (e) => {
               const lebarBaru = Math.max(minPx, w0 + (e.clientX - sx));
               const skala = lebarBaru / w0;
-              l.size = Math.max(0.005, Math.min(0.5, size0 * skala));
+              l.size = Math.max(0.005, Math.min(1.0, size0 * skala));
               const rasio = l.size / size0;
               l.x = Math.max(0, Math.min(1, cx0 + ((w0 * rasio - w0) / 2) / wr.width));
               l.y = Math.max(0, Math.min(1, cy0 + ((h0 * rasio - h0) / 2) / wr.height));
@@ -1372,7 +1372,7 @@
         </div>
         <div id="luna-wm-fields" style="margin-bottom:6px"></div>
         <div style="color:#9ca3af;font-size:10px">Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
-        <div style="color:#9ca3af;font-size:10px">Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="50" style="width:100%">
+        <div style="color:#9ca3af;font-size:10px">Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="100" style="width:100%">
         <button type="button" id="luna-wm-center" style="width:100%;margin-top:6px;background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px;cursor:pointer">Tengah (snap)</button>
         <div style="margin-top:6px;color:#6b7280;font-size:9px">Geser di preview; garis kuning = tengah.</div>
       </div>

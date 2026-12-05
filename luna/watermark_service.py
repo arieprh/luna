@@ -180,7 +180,7 @@ def terapkan(project_id: str, video_path: str) -> bool:
             with open(temp, "w", encoding="utf-8") as fh:
                 fh.write(teks)
             font = _font(str(layer.get("font") or ""))
-            ukuran = max(6, int(W * max(0.005, min(0.2, float(layer.get("size", 0.06))))))
+            ukuran = max(6, int(W * max(0.005, min(1.0, float(layer.get("size", 0.06))))))
             warna = _warna(str(layer.get("color") or ""), "#FFFFFF") + "@" + str(
                 max(0.05, min(1.0, float(layer.get("opacity", 1)))))
             stroke = max(0, int(float(layer.get("stroke", 0))))
@@ -230,7 +230,7 @@ def terapkan(project_id: str, video_path: str) -> bool:
         base = f"out{nomor}"
 
     tmp = video_path + ".wm.mp4"
-    cmd += ["-filter_complex", ";".join(filters), "-map", f"[{base}]",
+    cmd += ["-filter_complex", ";".join(filters), "-map", f"[{base}]", "-map", "0:a?",
             "-c:a", "copy", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", tmp]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
