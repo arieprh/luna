@@ -4513,6 +4513,7 @@ except Exception as _cleanup_err:  # pragma: no cover - best effort at startup
 # COOKIES_FROM_BROWSER_PATCH_START (ditambahkan di fork arieprh)
 class CookiesBrowserIn(BaseModel):
     browser: str = "edge"
+    profile: str = ""
 
 
 class CookiesTextIn(BaseModel):
@@ -4522,7 +4523,7 @@ class CookiesTextIn(BaseModel):
 @app.post("/api/settings/cookies-from-browser")
 async def api_cookies_from_browser(body: CookiesBrowserIn):
     from . import cookies_from_browser
-    return cookies_from_browser.ambil(body.browser, BASE_DIR)
+    return cookies_from_browser.ambil(body.browser, BASE_DIR, body.profile)
 
 
 @app.post("/api/settings/cookies-text")

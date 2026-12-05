@@ -769,6 +769,7 @@
         </select>
         <button type="button" id="luna-cookies-auto" style="background:#f5b301;color:#111;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">Coba otomatis</button>
       </div>
+      <input id="luna-cookies-profile" placeholder="Path profil browser (opsional)" style="width:100%;box-sizing:border-box;margin-bottom:8px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px;font-size:11px">
       <textarea id="luna-cookies-text" rows="5" placeholder="Tempel isi cookies.txt dari ekstensi browser di sini..." style="width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:11px"></textarea>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button type="button" id="luna-cookies-save" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px;cursor:pointer">Simpan cookies</button>
@@ -799,7 +800,10 @@
       document.body.appendChild(panel);
       panel.querySelector('#luna-cookies-close').onclick = () => { panel.style.display = 'none'; };
       panel.querySelector('#luna-cookies-auto').onclick = () =>
-        kirim('/api/settings/cookies-from-browser', { browser: panel.querySelector('#luna-cookies-browser').value });
+        kirim('/api/settings/cookies-from-browser', {
+          browser: panel.querySelector('#luna-cookies-browser').value,
+          profile: panel.querySelector('#luna-cookies-profile').value
+        });
       panel.querySelector('#luna-cookies-save').onclick = () =>
         kirim('/api/settings/cookies-text', { text: panel.querySelector('#luna-cookies-text').value });
       panel.querySelector('#luna-cookies-login').onclick = () => window.open('https://www.youtube.com/', '_blank');

@@ -14,7 +14,7 @@ BROWSER_UTAMA = ("chrome", "chromium", "edge", "firefox", "brave", "opera", "viv
 URL_UJI = "https://www.youtube.com/"
 
 
-def ambil(browser: str, base_dir: str) -> Dict[str, Any]:
+def ambil(browser: str, base_dir: str, profile: str = "") -> Dict[str, Any]:
     name = (browser or "").strip().lower()
     if name not in BROWSER_UTAMA:
         return {
@@ -23,9 +23,10 @@ def ambil(browser: str, base_dir: str) -> Dict[str, Any]:
         }
 
     target = os.path.join(base_dir, "cookies.txt")
+    sumber = f"{name}:{profile.strip()}" if profile.strip() else name
     cmd = [
         sys.executable, "-m", "yt_dlp",
-        "--cookies-from-browser", name,
+        "--cookies-from-browser", sumber,
         "--cookies", target,
         "--skip-download",
         "--no-warnings",
@@ -42,6 +43,13 @@ def ambil(browser: str, base_dir: str) -> Dict[str, Any]:
     if proc.returncode != 0 and not info.get("has_youtube_auth"):
         pesan = (proc.stderr or proc.stdout or "").strip().splitlines()
         ringkas = pesan[-1][:220] if pesan else "yt-dlp gagal"
+        if "Could not copy" in ringkas or "copy" in ringkas.lower():
+            ringkas = ("Database cookie masih terkunci. Tutup browser sepenuhnya "
+                       "(termasuk proses background), lalu coba lagi. Atau ekspor "
+                       "dengan ekstensi lalu tempel di panel ini.")
+        elif "decrypt" in ringkas.lower():
+            ringkas = ("Cookie browser terenkripsi dan tidak bisa dibuka otomatis di sini. "
+                       "Pakai ekstensi Get cookies.txt LOCALLY, lalu tempel di panel ini.")
         return {
             "ok": False,
             "browser": name,
