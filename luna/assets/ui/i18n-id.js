@@ -1095,27 +1095,18 @@
 
     // --- overlay preview: pembungkus yang mengikuti video ---
     function bungkus() {
-      const video = document.querySelector('video');
-      if (!video) return null;
+      const kotak = document.getElementById('mediaFrameBox');
+      if (!kotak) return null;
       let w = document.getElementById('luna-wm-stage');
       if (!w) {
         w = document.createElement('div');
         w.id = 'luna-wm-stage';
-        w.style.cssText = 'position:fixed;pointer-events:none;z-index:999998';
-        document.body.appendChild(w);
+        w.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:10';
+        kotak.appendChild(w);
       }
-      const r = video.getBoundingClientRect();
-      Object.assign(w.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
       return w;
     }
-    function sinkron() {
-      const video = document.querySelector('video');
-      const w = document.getElementById('luna-wm-stage');
-      if (!video || !w) return;
-      const r = video.getBoundingClientRect();
-      if (r.width < 10) return;
-      Object.assign(w.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    }
+    function sinkron() {}
 
     function gambarUlang() {
       const w = bungkus();
@@ -1177,8 +1168,10 @@
       if (l.background || l.mode === 'frame') {
         Object.assign(img.style, { left: '0', top: '0', width: '100%', height: '100%', objectFit: 'cover', opacity: String(l.opacity), transform: 'none' });
       } else {
+        const kotak = document.getElementById('mediaFrameBox');
+        const lebar = Math.max(40, (kotak ? kotak.clientWidth : 300) * l.size * 3);
         Object.assign(img.style, {
-          left: (l.x * 100) + '%', top: (l.y * 100) + '%', width: (l.size * 100) + '%',
+          left: (l.x * 100) + '%', top: (l.y * 100) + '%', width: lebar + 'px',
           height: 'auto', objectFit: 'contain', opacity: String(l.opacity), transform: 'translate(-50%,-50%)'
         });
       }
