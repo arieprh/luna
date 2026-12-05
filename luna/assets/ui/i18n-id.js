@@ -1,5 +1,28 @@
 // Terjemahan antarmuka Luna: ID/EN (fork arieprh)
 (() => {
+  const lunaScroll = document.createElement('style');
+  lunaScroll.textContent = `
+    #panelOverlay, #luna-wm-body, #audioSection, #luna-wm-panel {
+      scrollbar-width: thin; scrollbar-color: #52525b transparent;
+    }
+    #panelOverlay::-webkit-scrollbar, #luna-wm-body::-webkit-scrollbar,
+    #audioSection::-webkit-scrollbar, #luna-wm-panel::-webkit-scrollbar {
+      width: 6px; height: 6px;
+    }
+    #panelOverlay::-webkit-scrollbar-track, #luna-wm-body::-webkit-scrollbar-track,
+    #audioSection::-webkit-scrollbar-track, #luna-wm-panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    #panelOverlay::-webkit-scrollbar-thumb, #luna-wm-body::-webkit-scrollbar-thumb,
+    #audioSection::-webkit-scrollbar-thumb, #luna-wm-panel::-webkit-scrollbar-thumb {
+      background: #3f3f46; border-radius: 999px;
+    }
+    #panelOverlay::-webkit-scrollbar-thumb:hover, #luna-wm-body::-webkit-scrollbar-thumb:hover,
+    #audioSection::-webkit-scrollbar-thumb:hover, #luna-wm-panel::-webkit-scrollbar-thumb:hover {
+      background: #71717a;
+    }
+  `;
+  document.head.appendChild(lunaScroll);
   const KAMUS = {
  "Luna: AI Video Clipper & Downloader": "Luna: Pemotong Klip Video AI & Pengunduh",
  "Open sidebar": "Buka bilah sisi",
@@ -1400,22 +1423,45 @@
       const panah = panel.querySelector('#luna-wm-arrow');
       const setBuka = (buka) => {
         body.style.display = buka ? 'block' : 'none';
-      panah.textContent = buka ? '^' : 'v';
+        panah.textContent = buka ? '^' : 'v';
       };
       panel.querySelector('#luna-wm-toggle').onclick = () => setBuka(body.style.display === 'none');
-      const tutup = () => { aktif = -1; panel.style.display = 'none'; gambarUlang(); };
+      const tutup = () => { aktif = -1; setBuka(false); gambarUlang(); };
       const finput = panel.querySelector('#luna-wm-input');
       if (finput) finput.addEventListener('change', unggah);
-      const ovBtn = document.createElement('button');
-      ovBtn.id = 'luna-ov-btn'; ovBtn.className = 'export-pill-btn'; ovBtn.textContent = 'Overlay';
-      const indukH = document.getElementById('btnExportWorkspace')?.parentElement;
-      if (indukH) indukH.insertBefore(ovBtn, document.getElementById('btnExportWorkspace'));
-      else document.body.appendChild(ovBtn);
-      ovBtn.onclick = () => {
-        const buka = panel.style.display === 'none';
-        panel.style.display = buka ? 'block' : 'none';
-        if (buka) setBuka(true);
+
+      // jadikan tab Overlay di panel kanan
+      const tabs = document.getElementById('aiRightTabs');
+      const cap = document.getElementById('panelCaption');
+      const pane = document.createElement('div');
+      pane.id = 'panelOverlay';
+      pane.className = 'hidden flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto panel-scroll pr-1 pb-1';
+      (cap?.parentElement || document.body).appendChild(pane);
+      panel.style.cssText = 'position:static;width:100%;max-height:none;overflow:visible;padding:0;border:0;background:transparent;box-shadow:none;font-size:12px;display:block';
+      pane.appendChild(panel);
+      window.__lunaOverlayTab = () => {
+        document.querySelectorAll('.right-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === 'overlay'));
+        ['panelSubtitle', 'panelCaption'].forEach((id) => document.getElementById(id)?.classList.add('hidden'));
+        pane.classList.remove('hidden');
+        setBuka(true);
       };
+      if (tabs) {
+        const tabBtn = document.createElement('button');
+        tabBtn.type = 'button';
+        tabBtn.className = 'flat-chip right-tab';
+        tabBtn.dataset.tab = 'overlay';
+        tabBtn.innerHTML = '<span>Overlay</span>';
+        tabBtn.onclick = window.__lunaOverlayTab;
+        tabs.appendChild(tabBtn);
+      }
+      const asliSwitch = window.switchRightTab;
+      if (typeof asliSwitch === 'function') {
+        window.switchRightTab = function (tab) {
+          if (tab === 'overlay') { window.__lunaOverlayTab(); return; }
+          asliSwitch(tab);
+          pane.classList.add('hidden');
+        };
+      }
       panel.querySelector('#luna-wm-done').onclick = tutup;
       document.addEventListener('pointerdown', (ev) => {
         if (panel.style.display === 'none') return;
