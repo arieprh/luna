@@ -885,6 +885,7 @@
   }
 
   function tombol() {
+    if (!document.getElementById('settingsModalHeading')) return;
     let b = document.getElementById('luna-bahasa-btn');
     if (!b) {
       b = document.createElement('button');
@@ -926,6 +927,7 @@
 
   // Panel bantuan cookies (fitur fork arieprh)
   (() => {
+    if (!document.getElementById('settingsModalHeading')) return;
     const btn = document.createElement('button');
     btn.id = 'luna-cookies-btn';
     btn.type = 'button';
