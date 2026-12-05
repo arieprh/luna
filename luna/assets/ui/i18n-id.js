@@ -1096,22 +1096,25 @@
     // --- overlay preview: pembungkus yang mengikuti video ---
     function bungkus() {
       const video = document.querySelector('video');
-      if (!video || !video.parentElement) return null;
-      const parent = video.parentElement;
-      if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+      if (!video) return null;
       let w = document.getElementById('luna-wm-stage');
       if (!w) {
         w = document.createElement('div');
         w.id = 'luna-wm-stage';
-        w.style.cssText = 'position:absolute;pointer-events:none;z-index:20';
-        parent.appendChild(w);
+        w.style.cssText = 'position:fixed;pointer-events:none;z-index:999998';
+        document.body.appendChild(w);
       }
-      const vr = video.getBoundingClientRect(), pr = parent.getBoundingClientRect();
-      Object.assign(w.style, {
-        left: (vr.left - pr.left) + 'px', top: (vr.top - pr.top) + 'px',
-        width: vr.width + 'px', height: vr.height + 'px'
-      });
+      const r = video.getBoundingClientRect();
+      Object.assign(w.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
       return w;
+    }
+    function sinkron() {
+      const video = document.querySelector('video');
+      const w = document.getElementById('luna-wm-stage');
+      if (!video || !w) return;
+      const r = video.getBoundingClientRect();
+      if (r.width < 10) return;
+      Object.assign(w.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
     }
 
     function gambarUlang() {
@@ -1124,7 +1127,9 @@
         img.draggable = false;
         img.style.cssText = 'position:absolute;pointer-events:auto;cursor:move;user-select:none';
         gaya(l, img);
+        if (i === aktif && l.mode !== 'frame' && !l.background) img.style.outline = '1px dashed rgba(255,255,255,.85)';
         img.addEventListener('pointerdown', (ev) => {
+          if (aktif !== i) { aktif = i; isiPanel(i); gambarUlang(); return; }
           ev.preventDefault();
           const box = w.getBoundingClientRect();
           const pindah = (e) => {
@@ -1208,8 +1213,7 @@
       <div style="margin-top:8px;color:#6b7280;font-size:10px">Geser logo langsung di preview. Berlaku saat Ekspor.</div>
     `;
 
-    function pilih(i) {
-      aktif = i;
+    function isiPanel(i) {
       const l = layers[i];
       if (!l) return;
       panel.querySelector('#luna-wm-thumb').src = l.url;
@@ -1252,8 +1256,10 @@
       };
       panel.querySelector('#luna-wm-anim').onchange = (e) => { if (aktif >= 0) { layers[aktif].animated = e.target.checked; simpan(); } };
       panel.querySelector('#luna-wm-bg').onchange = (e) => { if (aktif >= 0) { layers[aktif].background = e.target.checked; gambarUlang(); simpan(); } };
-      window.addEventListener('resize', () => gambarUlang());
-      document.addEventListener('loadedmetadata', () => gambarUlang(), true);
+      window.addEventListener('resize', () => { sinkron(); gambarUlang(); });
+      window.addEventListener('scroll', sinkron, true);
+      document.addEventListener('loadedmetadata', () => { sinkron(); gambarUlang(); }, true);
+      setInterval(sinkron, 200);
       new MutationObserver((muts) => {
         if (muts.some(m => (m.target.id === 'luna-wm-stage') || (m.target.closest && m.target.closest('#luna-wm-stage')))) return;
         gambarUlang();
