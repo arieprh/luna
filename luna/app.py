@@ -4611,3 +4611,9 @@ def _ekspor_dengan_watermark(*args, **kwargs):
 
 studio_service.export_studio_clip = _ekspor_dengan_watermark
 # WATERMARK_PATCH_END
+
+# STUDIO_EXTRAS_PATCH_START (fork arieprh)
+from . import studio_extras  # noqa: E402
+
+app.include_router(studio_extras.router)
+# STUDIO_EXTRAS_PATCH_END

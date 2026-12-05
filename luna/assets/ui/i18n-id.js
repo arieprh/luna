@@ -1303,6 +1303,15 @@
         <button type="button" id="luna-wm-add-logo" style="flex:1;background:#f5b301;color:#111;border:0;border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Logo</button>
         <button type="button" id="luna-wm-add-text" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Teks</button>
       </div>
+      <div style="display:flex;gap:4px;margin-bottom:6px">
+        <input id="luna-tpl-name" placeholder="Nama template" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px;font-size:10px">
+        <button type="button" id="luna-tpl-save" style="background:#334155;color:#fff;border:0;border-radius:7px;padding:5px 8px;font-size:10px;cursor:pointer">Simpan</button>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:8px">
+        <select id="luna-tpl-list" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px;font-size:10px"></select>
+        <button type="button" id="luna-tpl-apply" style="background:#16a34a;color:#fff;border:0;border-radius:7px;padding:5px 7px;font-size:10px;cursor:pointer">Pakai</button>
+        <button type="button" id="luna-tpl-del" style="background:#7f1d1d;color:#fff;border:0;border-radius:7px;padding:5px 7px;font-size:10px;cursor:pointer">Hapus</button>
+      </div>
       <div id="luna-wm-fields" style="margin-bottom:8px"></div>
       <div>Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
       <div>Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="50" style="width:100%">
@@ -1368,6 +1377,40 @@
       }, true);
       panel.querySelector('#luna-wm-add-logo').onclick = () => document.getElementById('luna-wm-input')?.click();
       panel.querySelector('#luna-wm-add-text').onclick = () => tambahTeks(prompt('Tulis teks overlay:') || '');
+      async function muatTemplate() {
+        try {
+          const r = await api('/api/templates');
+          const sel = panel.querySelector('#luna-tpl-list');
+          sel.innerHTML = '';
+          (r.templates || []).forEach((t) => {
+            const o = document.createElement('option');
+            o.value = t.name; o.textContent = t.name + ' (' + t.count + ')';
+            sel.appendChild(o);
+          });
+        } catch (e) { /* abaikan */ }
+      }
+      panel.querySelector('#luna-tpl-save').onclick = async () => {
+        const nama = panel.querySelector('#luna-tpl-name').value.trim();
+        if (!nama) return catatan('Isi nama template dulu.');
+        const r = await api('/api/templates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nama, project_id: pid }) }).catch(() => ({}));
+        catatan(r.ok ? ('Template "' + nama + '" disimpan.') : (r.detail || 'Gagal menyimpan template'));
+        panel.querySelector('#luna-tpl-name').value = '';
+        muatTemplate();
+      };
+      panel.querySelector('#luna-tpl-apply').onclick = async () => {
+        const nama = panel.querySelector('#luna-tpl-list').value;
+        if (!nama) return catatan('Belum ada template.');
+        const r = await api('/api/templates/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nama, project_id: pid }) }).catch(() => ({}));
+        if (r.ok) { layers = r.layers || []; gambarUlang(); daftar(); catatan('Template "' + nama + '" diterapkan.'); }
+        else catatan(r.detail || 'Gagal menerapkan template');
+      };
+      panel.querySelector('#luna-tpl-del').onclick = async () => {
+        const nama = panel.querySelector('#luna-tpl-list').value;
+        if (!nama) return;
+        await fetch('/api/templates/' + encodeURIComponent(nama), { method: 'DELETE' }).catch(() => {});
+        muatTemplate();
+      };
+      muatTemplate();
       panel.querySelector('#luna-wm-op').oninput = (e) => {
         if (aktif < 0) return;
         layers[aktif].opacity = Number(e.target.value) / 100;
@@ -1383,6 +1426,165 @@
       window.addEventListener('resize', () => gambarUlang());
       const kotakVideo = document.getElementById('mediaFrameBox');
       if (kotakVideo && window.ResizeObserver) new ResizeObserver(() => gambarUlang()).observe(kotakVideo);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
+    else mulai();
+  })();
+
+
+  // Generator thumbnail Studio (fork arieprh)
+  (() => {
+    const cocok = location.pathname.match(/\/studio\/([^/]+)/);
+    if (!cocok) return;
+    const pid = decodeURIComponent(cocok[1]);
+    const btn = document.createElement('button');
+    btn.id = 'luna-thumb-btn'; btn.type = 'button'; btn.textContent = 'Thumbnail';
+    btn.className = 'export-pill-btn';
+    btn.title = 'Buat gambar thumbnail';
+    const panel = document.createElement('div');
+    panel.id = 'luna-thumb-panel';
+    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:310px;max-height:80vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b>Buat Thumbnail</b><button type="button" id="luna-thumb-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
+      </div>
+      <label style="font-size:11px;color:#9ca3af">Teks headline</label>
+      <textarea id="luna-thumb-text" rows="2" style="width:100%;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px;font-size:11px"></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input id="luna-thumb-time" type="number" step="0.1" value="1" title="Detik" style="width:70px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px;font-size:11px">
+        <select id="luna-thumb-font" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px;font-size:11px"><option>Anton</option><option>Bebas Neue</option><option>Poppins</option><option>Montserrat</option></select>
+        <input id="luna-thumb-color" type="color" value="#ffffff" style="width:34px;border:0;background:none">
+      </div>
+      <div>Ukuran <input id="luna-thumb-size" type="range" min="3" max="15" value="8" style="width:100%"></div>
+      <label style="display:block;margin-top:4px"><input type="checkbox" id="luna-thumb-box" checked> Box putih</label>
+      <button type="button" id="luna-thumb-go" style="width:100%;margin-top:8px;background:#f5b301;color:#111;border:0;border-radius:8px;padding:8px;font-size:12px;cursor:pointer">Buat Thumbnail</button>
+      <div id="luna-thumb-status" style="margin-top:6px;font-size:11px;color:#9ca3af"></div>
+      <img id="luna-thumb-img" style="width:100%;margin-top:8px;border-radius:8px;display:none">
+      <a id="luna-thumb-dl" style="display:none;margin-top:6px;color:#93c5fd;font-size:11px" download>Unduh JPG</a>
+    `;
+    function mulai() {
+      const induk = document.getElementById('btnExportWorkspace')?.parentElement;
+      if (induk) induk.insertBefore(btn, document.getElementById('btnExportWorkspace'));
+      else document.body.appendChild(btn);
+      document.body.appendChild(panel);
+      const status = (t) => { panel.querySelector('#luna-thumb-status').textContent = t; };
+      btn.onclick = () => {
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        if (panel.style.display === 'block') {
+          const judul = document.getElementById('projectTitle')?.textContent || '';
+          if (!panel.querySelector('#luna-thumb-text').value) panel.querySelector('#luna-thumb-text').value = judul;
+          const v = document.getElementById('videoEl');
+          if (v && v.currentTime) panel.querySelector('#luna-thumb-time').value = v.currentTime.toFixed(1);
+        }
+      };
+      panel.querySelector('#luna-thumb-close').onclick = () => { panel.style.display = 'none'; };
+      panel.querySelector('#luna-thumb-go').onclick = async () => {
+        status('Membuat...');
+        const body = {
+          time: Number(panel.querySelector('#luna-thumb-time').value) || 1,
+          text: panel.querySelector('#luna-thumb-text').value,
+          font: panel.querySelector('#luna-thumb-font').value,
+          size: Number(panel.querySelector('#luna-thumb-size').value) / 100,
+          color: panel.querySelector('#luna-thumb-color').value,
+          stroke: 2, strokeColor: '#000000',
+          box: panel.querySelector('#luna-thumb-box').checked,
+        };
+        try {
+          const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/thumbnail`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+          }).then(x => x.json());
+          if (!r.ok) { status(r.detail || 'Gagal'); return; }
+          const url = r.url + '?t=' + Date.now();
+          const img = panel.querySelector('#luna-thumb-img');
+          img.src = url; img.style.display = 'block';
+          const dl = panel.querySelector('#luna-thumb-dl');
+          dl.href = url; dl.style.display = 'inline';
+          status('Thumbnail jadi.');
+        } catch (e) { status('Gagal: ' + e.message); }
+      };
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
+    else mulai();
+  })();
+
+
+  // Generator caption sosial Studio (fork arieprh)
+  (() => {
+    const cocok = location.pathname.match(/\/studio\/([^/]+)/);
+    if (!cocok) return;
+    const pid = decodeURIComponent(cocok[1]);
+    const btn = document.createElement('button');
+    btn.id = 'luna-social-btn'; btn.type = 'button'; btn.textContent = 'Caption';
+    btn.className = 'export-pill-btn'; btn.title = 'Buat caption sosial';
+    const panel = document.createElement('div');
+    panel.id = 'luna-social-panel';
+    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:340px;max-height:82vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b>Caption Sosial</b><button type="button" id="luna-social-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
+      </div>
+      <label style="font-size:11px;color:#9ca3af">Judul klip</label>
+      <input id="luna-social-title" style="width:100%;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px;font-size:11px">
+      <label style="font-size:11px;color:#9ca3af">Ringkasan (opsional)</label>
+      <textarea id="luna-social-desc" rows="2" style="width:100%;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px;font-size:11px"></textarea>
+      <button type="button" id="luna-social-go" style="width:100%;margin-top:8px;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px;font-size:12px;cursor:pointer">Buat Caption</button>
+      <div id="luna-social-status" style="margin-top:6px;font-size:11px;color:#9ca3af"></div>
+      <div id="luna-social-out" style="margin-top:8px"></div>
+    `;
+    function baris(label, teks) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'margin-top:8px';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center';
+      const b = document.createElement('b'); b.textContent = label; b.style.fontSize = '11px';
+      const cp = document.createElement('button'); cp.type = 'button'; cp.textContent = 'Salin';
+      cp.style.cssText = 'background:#334155;color:#fff;border:0;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer';
+      cp.onclick = () => navigator.clipboard.writeText(teks).catch(() => {});
+      head.append(b, cp);
+      const ta = document.createElement('textarea');
+      ta.value = teks; ta.rows = 3;
+      ta.style.cssText = 'width:100%;margin-top:3px;background:#0b1220;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:6px;font-size:11px';
+      wrap.append(head, ta);
+      return wrap;
+    }
+    function mulai() {
+      const induk = document.getElementById('btnExportWorkspace')?.parentElement;
+      if (induk) induk.insertBefore(btn, document.getElementById('btnExportWorkspace'));
+      else document.body.appendChild(btn);
+      document.body.appendChild(panel);
+      const status = (t) => { panel.querySelector('#luna-social-status').textContent = t; };
+      btn.onclick = () => {
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        if (panel.style.display === 'block') {
+          const judul = document.getElementById('projectTitle')?.textContent || '';
+          if (!panel.querySelector('#luna-social-title').value) panel.querySelector('#luna-social-title').value = judul;
+        }
+      };
+      panel.querySelector('#luna-social-close').onclick = () => { panel.style.display = 'none'; };
+      panel.querySelector('#luna-social-go').onclick = async () => {
+        status('Membuat caption...');
+        const out = panel.querySelector('#luna-social-out');
+        out.innerHTML = '';
+        try {
+          const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/social`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: panel.querySelector('#luna-social-title').value,
+              caption: panel.querySelector('#luna-social-desc').value,
+            })
+          }).then(x => x.json());
+          if (!r.ok) { status(r.detail || 'Gagal'); return; }
+          const d = r.data || {};
+          out.append(
+            baris('Instagram', d.instagram_caption || ''),
+            baris('TikTok', d.tiktok_caption || ''),
+            baris('YouTube Title', d.youtube_title || ''),
+            baris('YouTube Deskripsi', d.youtube_description || ''),
+            baris('Hashtag', (d.hashtags || []).join(' ')),
+          );
+          status('Caption siap.');
+        } catch (e) { status('Gagal: ' + e.message); }
+      };
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
     else mulai();
