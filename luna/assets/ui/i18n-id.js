@@ -1306,12 +1306,15 @@
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
       panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
     }
-    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; gambarUlang(); }
+    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; panel.scrollIntoView({ block: 'nearest' }); gambarUlang(); }
 
     function mulai() {
+      const audio = document.getElementById('audioSection');
+      if (audio) { audio.style.overflowY = 'auto'; audio.style.maxHeight = '62vh'; }
+      pasangTombol();
       const kiri = document.getElementById('fvAudioExtras');
       if (kiri) kiri.appendChild(panel);
-      pasangTombol(); muat();
+      muat();
       const tutup = () => { panel.style.display = 'none'; aktif = -1; gambarUlang(); };
       panel.querySelector('#luna-wm-done').onclick = tutup;
       document.addEventListener('pointerdown', (ev) => {
