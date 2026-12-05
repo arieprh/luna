@@ -1182,9 +1182,11 @@
         else el.textContent = l.text;
         el.dataset.lunaLayer = '1';
         gaya(l, el);
-        if (i === aktif) el.style.outline = '1px dashed rgba(255,255,255,.85)';
+        const sedangEdit = panel.style.display !== 'none' && i === aktif;
+        if (sedangEdit) el.style.outline = '1px dashed rgba(255,255,255,.85)';
         el.addEventListener('pointerdown', (ev) => {
           ev.preventDefault();
+          ev.stopPropagation();
           if (aktif !== i) {
             aktif = i;
             w.querySelectorAll('[data-luna-layer]').forEach(x => { x.style.outline = 'none'; });
@@ -1207,7 +1209,7 @@
           window.addEventListener('pointerup', lepas);
         });
         w.appendChild(el);
-        if (i === aktif) {
+        if (sedangEdit) {
           const gagang = document.createElement('div');
           gagang.setAttribute('data-gagang', '1');
           Object.assign(gagang.style, {
@@ -1253,7 +1255,7 @@
     panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:300px;max-height:72vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <b>Atur Overlay</b><button type="button" id="luna-wm-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
+        <b>Atur Overlay</b><button type="button" id="luna-wm-done" style="background:#2563eb;color:#fff;border:0;border-radius:7px;padding:3px 8px;font-size:11px;cursor:pointer">Selesai</button>
       </div>
       <div style="display:flex;gap:6px;margin-bottom:8px">
         <button type="button" id="luna-wm-add-logo" style="flex:1;background:#f5b301;color:#111;border:0;border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Logo</button>
@@ -1302,8 +1304,18 @@
       else document.body.appendChild(btn);
       document.body.appendChild(panel);
       pasangTombol(); muat();
-      btn.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; };
-      panel.querySelector('#luna-wm-close').onclick = () => { panel.style.display = 'none'; };
+      const tutup = () => { panel.style.display = 'none'; aktif = -1; gambarUlang(); };
+      btn.onclick = () => {
+        if (panel.style.display === 'none') panel.style.display = 'block';
+        else tutup();
+        gambarUlang();
+      };
+      panel.querySelector('#luna-wm-done').onclick = tutup;
+      document.addEventListener('pointerdown', (ev) => {
+        if (panel.style.display === 'none') return;
+        if (ev.target.closest('#luna-wm-panel') || ev.target.closest('[data-luna-layer]') || ev.target.closest('[data-gagang]')) return;
+        aktif = -1; gambarUlang();
+      }, true);
       panel.querySelector('#luna-wm-add-logo').onclick = () => document.getElementById('luna-wm-input')?.click();
       panel.querySelector('#luna-wm-add-text').onclick = () => tambahTeks(prompt('Tulis teks overlay:') || '');
       panel.querySelector('#luna-wm-op').oninput = (e) => {
