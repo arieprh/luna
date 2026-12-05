@@ -1177,10 +1177,18 @@
         gambarUlang(); daftar();
       } catch (e) { /* abaikan */ }
     }
-    async function simpan() {
-      await api(`/api/studio/${encodeURIComponent(pid)}/watermarks`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layers })
-      }).catch(() => {});
+    let rantaiSimpan = Promise.resolve();
+    let antreSimpan = 0;
+    function simpan() {
+      const body = JSON.stringify({ layers });
+      antreSimpan += 1;
+      rantaiSimpan = rantaiSimpan
+        .then(() => api(`/api/studio/${encodeURIComponent(pid)}/watermarks`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body
+        }))
+        .catch(() => {})
+        .finally(() => { antreSimpan = Math.max(0, antreSimpan - 1); });
+      return rantaiSimpan;
     }
 
     function bungkus() {
@@ -1468,6 +1476,15 @@
         };
       }
       panel.querySelector('#luna-wm-done').onclick = tutup;
+      // pastikan posisi overlay tersimpan sebelum ekspor/download
+      document.addEventListener('click', (ev) => {
+        const tombol = ev.target.closest('#btnExportWorkspace, #btnDownloadClip');
+        if (!tombol || antreSimpan === 0) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        rantaiSimpan.then(() => setTimeout(() => tombol.click(), 0));
+      }, true);
+
       document.addEventListener('pointerdown', (ev) => {
         if (panel.style.display === 'none') return;
         if (ev.target.closest('#luna-wm-panel') || ev.target.closest('[data-luna-layer]') || ev.target.closest('[data-gagang]')) return;
