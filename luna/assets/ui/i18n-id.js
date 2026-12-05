@@ -1320,12 +1320,13 @@
     // panel kontrol inline di panel kiri
     const panel = document.createElement('div');
     panel.id = 'luna-wm-panel';
-    panel.style.cssText = 'margin-top:8px;padding:10px;border-radius:10px;background:#141414;border:1px solid rgba(255,255,255,.08);font-size:12px;display:block';
+    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:300px;max-height:82vh;overflow-y:auto;padding:10px;border-radius:10px;background:#141414;border:1px solid rgba(255,255,255,.08);font-size:12px;display:none';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center">
         <button type="button" id="luna-wm-toggle" style="background:none;border:0;color:#e5e5e5;font-size:12px;font-weight:600;cursor:pointer;padding:0">Atur Overlay <span id="luna-wm-arrow">v</span></button>
-        <button type="button" id="luna-wm-done" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer">Selesai</button>
+        <button type="button" id="luna-wm-done" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer">Tutup</button>
       </div>
+      <input type="file" id="luna-wm-input" accept="image/png,image/jpeg,image/webp" multiple style="display:none">
       <div id="luna-wm-body" style="display:none;margin-top:8px;max-height:30vh;overflow-y:auto;overscroll-behavior:contain">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px">
           <button type="button" id="luna-wm-add-logo" style="background:#1f1f1f;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px;font-size:10px;cursor:pointer">+ Logo</button>
@@ -1390,24 +1391,10 @@
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
       panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
     }
-    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; const b = panel.querySelector('#luna-wm-body'); if (b) b.style.display = 'block'; const a = document.getElementById('audioSection'); if (a) a.scrollTop = a.scrollHeight; gambarUlang(); }
+    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; const b = panel.querySelector('#luna-wm-body'); if (b) b.style.display = 'block'; gambarUlang(); }
 
     function mulai() {
-      const audio = document.getElementById('audioSection');
-      if (audio) {
-        audio.style.overflowY = 'auto';
-        audio.style.maxHeight = '38vh';
-        audio.style.flexShrink = '1';
-        audio.style.minHeight = '0';
-        audio.style.overscrollBehavior = 'contain';
-      }
-      const listWrap = document.getElementById('leftListWrap');
-      if (listWrap) listWrap.style.minHeight = '160px';
-      const clips = document.getElementById('aiClipsList');
-      if (clips) clips.style.minHeight = '120px';
-      pasangTombol();
-      const kiri = document.getElementById('fvAudioExtras');
-      if (kiri) kiri.appendChild(panel);
+      document.body.appendChild(panel);
       muat();
       const body = panel.querySelector('#luna-wm-body');
       const panah = panel.querySelector('#luna-wm-arrow');
@@ -1416,7 +1403,19 @@
       panah.textContent = buka ? '^' : 'v';
       };
       panel.querySelector('#luna-wm-toggle').onclick = () => setBuka(body.style.display === 'none');
-      const tutup = () => { aktif = -1; gambarUlang(); setBuka(false); };
+      const tutup = () => { aktif = -1; panel.style.display = 'none'; gambarUlang(); };
+      const finput = panel.querySelector('#luna-wm-input');
+      if (finput) finput.addEventListener('change', unggah);
+      const ovBtn = document.createElement('button');
+      ovBtn.id = 'luna-ov-btn'; ovBtn.className = 'export-pill-btn'; ovBtn.textContent = 'Overlay';
+      const indukH = document.getElementById('btnExportWorkspace')?.parentElement;
+      if (indukH) indukH.insertBefore(ovBtn, document.getElementById('btnExportWorkspace'));
+      else document.body.appendChild(ovBtn);
+      ovBtn.onclick = () => {
+        const buka = panel.style.display === 'none';
+        panel.style.display = buka ? 'block' : 'none';
+        if (buka) setBuka(true);
+      };
       panel.querySelector('#luna-wm-done').onclick = tutup;
       document.addEventListener('pointerdown', (ev) => {
         if (panel.style.display === 'none') return;
