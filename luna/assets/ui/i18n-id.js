@@ -1211,6 +1211,20 @@
       }
     }
 
+
+    function pandu(w) {
+      let g = document.getElementById('luna-wm-guides');
+      if (!g) {
+        g = document.createElement('div');
+        g.id = 'luna-wm-guides';
+        g.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:25;display:none';
+        g.innerHTML = '<div data-v style="position:absolute;top:0;bottom:0;width:1px;background:#f5b301;left:50%;display:none"></div>'
+          + '<div data-h style="position:absolute;left:0;right:0;height:1px;background:#f5b301;top:50%;display:none"></div>';
+        w.appendChild(g);
+      }
+      return g;
+    }
+
     function gambarUlang() {
       const w = bungkus();
       if (!w) return;
@@ -1235,14 +1249,26 @@
           }
           const box = w.getBoundingClientRect();
           const sx = ev.clientX, sy = ev.clientY, lx = l.x, ly = l.y;
+          const g = pandu(w);
+          const gv = g.querySelector('[data-v]'), gh = g.querySelector('[data-h]');
+          g.style.display = 'block';
           const pindah = (e) => {
-            l.x = Math.max(0, Math.min(1, lx + (e.clientX - sx) / box.width));
-            l.y = Math.max(0, Math.min(1, ly + (e.clientY - sy) / box.height));
+            let nx = Math.max(0, Math.min(1, lx + (e.clientX - sx) / box.width));
+            let ny = Math.max(0, Math.min(1, ly + (e.clientY - sy) / box.height));
+            const snap = 0.02;
+            const snapV = Math.abs(nx - 0.5) < snap;
+            const snapH = Math.abs(ny - 0.5) < snap;
+            if (snapV) nx = 0.5;
+            if (snapH) ny = 0.5;
+            gv.style.display = snapV ? 'block' : 'none';
+            gh.style.display = snapH ? 'block' : 'none';
+            l.x = nx; l.y = ny;
             gaya(l, el);
           };
           const lepas = () => {
             window.removeEventListener('pointermove', pindah);
             window.removeEventListener('pointerup', lepas);
+            g.style.display = 'none';
             simpan(); gambarUlang();
           };
           window.addEventListener('pointermove', pindah);
@@ -1318,7 +1344,8 @@
         <div id="luna-wm-fields" style="margin-bottom:6px"></div>
         <div style="color:#9ca3af;font-size:10px">Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
         <div style="color:#9ca3af;font-size:10px">Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="50" style="width:100%">
-        <div style="margin-top:6px;color:#6b7280;font-size:9px">Geser di preview; gagang pojok untuk ukuran.</div>
+        <button type="button" id="luna-wm-center" style="width:100%;margin-top:6px;background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px;cursor:pointer">Tengah (snap)</button>
+        <div style="margin-top:6px;color:#6b7280;font-size:9px">Geser di preview; garis kuning = tengah.</div>
       </div>
     `;
 
@@ -1388,6 +1415,11 @@
       }, true);
       panel.querySelector('#luna-wm-add-logo').onclick = () => document.getElementById('luna-wm-input')?.click();
       panel.querySelector('#luna-wm-add-text').onclick = () => tambahTeks(prompt('Tulis teks overlay:') || '');
+      panel.querySelector('#luna-wm-center').onclick = () => {
+        if (aktif < 0) return catatan('Pilih logo/teks dulu.');
+        layers[aktif].x = 0.5; layers[aktif].y = 0.5;
+        gambarUlang(); simpan();
+      };
       async function muatTemplate() {
         try {
           const r = await api('/api/templates');
