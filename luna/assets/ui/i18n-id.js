@@ -21,6 +21,11 @@
     #audioSection::-webkit-scrollbar-thumb:hover, #luna-wm-panel::-webkit-scrollbar-thumb:hover {
       background: #71717a;
     }
+    html { scrollbar-width: thin; scrollbar-color: #52525b transparent; }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: #71717a; }
   `;
   document.head.appendChild(lunaScroll);
   const KAMUS = {
