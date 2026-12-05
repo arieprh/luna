@@ -1023,6 +1023,8 @@
       const input = label.querySelector('input');
       if (input) {
         input.id = id;
+        if (id === 'luna-wm-input') { input.accept = 'image/png,image/jpeg,image/webp'; input.multiple = true; }
+        else { input.accept = ''; }
         input.removeAttribute('onchange');
         if (onPilih) input.addEventListener('change', onPilih);
       }
@@ -1039,25 +1041,50 @@
         input.placeholder = 'Tulis teks...';
         input.style.cssText = 'width:100%;margin-top:5px;background:#191919;color:#fff;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:6px;font-size:11px';
         input.addEventListener('change', () => {
-          const t = input.value.trim();
-          if (!t) return;
-          layers.push({ kind: 'text', text: t, font: 'Anton', x: 0.5, y: 0.18, size: 0.07, opacity: 1, color: '#FFFFFF', stroke: 2, strokeColor: '#000000', box: false });
+          tambahTeks(input.value);
           input.value = '';
-          gambarUlang(); daftar(); simpan(); pilih(layers.length - 1);
         });
       }
       daftar();
     }
 
+    function catatan(teks) {
+      let e = document.getElementById('luna-wm-note');
+      if (!e) {
+        e = document.createElement('div');
+        e.id = 'luna-wm-note';
+        e.style.cssText = 'margin-top:6px;font-size:10px;color:#fca5a5';
+        (document.getElementById('fvAudioExtras') || document.body).appendChild(e);
+      }
+      e.textContent = teks;
+      e.style.display = 'block';
+      clearTimeout(e._timer);
+      e._timer = setTimeout(() => { e.style.display = 'none'; }, 6000);
+    }
+
+    function tambahTeks(teks) {
+      const t = (teks || '').trim();
+      if (!t) return;
+      layers.push({ kind: 'text', text: t, font: 'Anton', x: 0.5, y: 0.18, size: 0.07, opacity: 1, color: '#FFFFFF', stroke: 2, strokeColor: '#000000', box: false });
+      gambarUlang(); daftar(); simpan(); pilih(layers.length - 1);
+    }
+
     async function unggah(ev) {
       for (const file of ev.target.files) {
-        const r = await api(`/api/studio/${encodeURIComponent(pid)}/watermark?filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).catch(() => ({}));
-        if (!r.id) continue;
+        if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) { catatan('Format harus PNG/JPG/WEBP.'); continue; }
+        let r;
+        try {
+          const res = await fetch(`/api/studio/${encodeURIComponent(pid)}/watermark?filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+          r = await res.json();
+          if (!res.ok) { catatan(r.detail || ('Gagal upload (HTTP ' + res.status + ')')); continue; }
+        } catch (e) { catatan('Gagal upload: ' + e.message); continue; }
+        if (!r.id) { catatan(r.detail || 'Upload tidak mengembalikan gambar.'); continue; }
         layers.push({ id: r.id, url: r.url, name: r.name, x: 0.85, y: 0.1, size: 0.16, opacity: 1 });
       }
       ev.target.value = '';
       gambarUlang(); daftar(); simpan();
       if (layers.length) pilih(layers.length - 1);
+      catatan('Logo ditambahkan. Geser di preview.');
     }
 
     function daftar() {
@@ -1212,6 +1239,10 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <b>Atur Overlay</b><button type="button" id="luna-wm-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
       </div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button type="button" id="luna-wm-add-logo" style="flex:1;background:#f5b301;color:#111;border:0;border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Logo</button>
+        <button type="button" id="luna-wm-add-text" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px;font-size:11px;cursor:pointer">+ Teks</button>
+      </div>
       <div id="luna-wm-fields" style="margin-bottom:8px"></div>
       <div>Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
       <div>Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="2" max="50" style="width:100%">
@@ -1257,6 +1288,8 @@
       pasangTombol(); muat();
       btn.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; };
       panel.querySelector('#luna-wm-close').onclick = () => { panel.style.display = 'none'; };
+      panel.querySelector('#luna-wm-add-logo').onclick = () => document.getElementById('luna-wm-input')?.click();
+      panel.querySelector('#luna-wm-add-text').onclick = () => tambahTeks(prompt('Tulis teks overlay:') || '');
       panel.querySelector('#luna-wm-op').oninput = (e) => {
         if (aktif < 0) return;
         layers[aktif].opacity = Number(e.target.value) / 100;
