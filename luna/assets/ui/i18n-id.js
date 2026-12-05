@@ -1,5 +1,4 @@
-// Terjemahan antarmuka Luna ke Bahasa Indonesia (versi fork arieprh).
-// File ini tidak ada di upstream, jadi aman saat git merge/pul.
+// Terjemahan antarmuka Luna: ID/EN (fork arieprh)
 (() => {
   const KAMUS = {
  "Luna: AI Video Clipper & Downloader": "Luna: Pemotong Klip Video AI & Pengunduh",
@@ -636,58 +635,105 @@
  "Duration": "Durasi",
  "Score": "Skor"
 };
+
   const ATRIBUT = ['placeholder', 'title', 'aria-label', 'alt'];
   const dilewati = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA']);
-  const tersentuh = new Set();
+  const asliTeks = new WeakMap();
+  const asliAttr = new WeakMap();
+  const query = new URLSearchParams(location.search).get('lang');
+  let bahasa = query || localStorage.getItem('luna_bahasa') || 'id';
+  if (query) localStorage.setItem('luna_bahasa', query);
 
-  function terjemahTeks(teks) {
-    const k = teks.trim();
-    if (!k || tersentuh.has(k)) return null;
-    const v = KAMUS[k];
-    if (!v || v === k) return null;
-    tersentuh.add(k);
-    return teks.replace(k, v);
+  function arti(k) {
+    return Object.prototype.hasOwnProperty.call(KAMUS, k) ? KAMUS[k] : null;
+  }
+
+  function teksNode(node) {
+    const induk = node.parentElement;
+    if (!induk || dilewati.has(induk.tagName)) return;
+    if (!asliTeks.has(node)) asliTeks.set(node, node.nodeValue);
+    const asli = asliTeks.get(node);
+    const k = asli.trim();
+    const v = arti(k);
+    if (bahasa === 'id' && v && v !== k) {
+      const baru = asli.replace(k, v);
+      if (node.nodeValue !== baru) node.nodeValue = baru;
+    } else if (bahasa === 'en' && node.nodeValue !== asli) {
+      node.nodeValue = asli;
+    }
+  }
+
+  function atributNode(el, a) {
+    let peta = asliAttr.get(el);
+    if (!peta) { peta = new Map(); asliAttr.set(el, peta); }
+    if (!peta.has(a)) peta.set(a, el.getAttribute(a));
+    const asli = peta.get(a);
+    if (!asli) return;
+    const k = asli.trim();
+    const v = arti(k);
+    if (bahasa === 'id' && v && v !== k) {
+      const baru = asli.replace(k, v);
+      if (el.getAttribute(a) !== baru) el.setAttribute(a, baru);
+    } else if (bahasa === 'en' && el.getAttribute(a) !== asli) {
+      el.setAttribute(a, asli);
+    }
   }
 
   function jalankan(root) {
-    if (!root) return;
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const nodes = [];
+    const dasar = root || document.body;
+    if (!dasar) return;
+    const walker = document.createTreeWalker(dasar, NodeFilter.SHOW_TEXT);
     let n;
-    while ((n = walker.nextNode())) nodes.push(n);
-    for (const node of nodes) {
-      const parent = node.parentElement;
-      if (!parent || dilewati.has(parent.tagName)) continue;
-      const hasil = terjemahTeks(node.nodeValue);
-      if (hasil !== null && hasil !== node.nodeValue) node.nodeValue = hasil;
-    }
-    const elemen = root.querySelectorAll ? root.querySelectorAll('*') : [];
-    for (const el of elemen) {
+    while ((n = walker.nextNode())) teksNode(n);
+    const els = dasar.querySelectorAll ? dasar.querySelectorAll('*') : [];
+    for (const el of els) {
       if (dilewati.has(el.tagName)) continue;
-      for (const a of ATRIBUT) {
-        const val = el.getAttribute(a);
-        if (!val) continue;
-        const hasil = terjemahTeks(val);
-        if (hasil !== null && hasil !== val) el.setAttribute(a, hasil);
-      }
+      for (const a of ATRIBUT) if (el.hasAttribute(a)) atributNode(el, a);
     }
   }
 
-  function mulai() {
-    if (document.title) {
-      const t = terjemahTeks(document.title);
-      if (t !== null) document.title = t;
-    }
-    jalankan(document.body);
+  function judul() {
+    const root = document.documentElement;
+    const asli = root.getAttribute('data-judul-asli') || document.title;
+    root.setAttribute('data-judul-asli', asli);
+    const k = asli.trim();
+    document.title = bahasa === 'id' ? (arti(k) || asli) : asli;
   }
 
+  function tombol() {
+    let b = document.getElementById('luna-bahasa-btn');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'luna-bahasa-btn';
+      b.type = 'button';
+      b.title = 'Ganti bahasa / Change language';
+      Object.assign(b.style, {
+        position: 'fixed', right: '14px', bottom: '14px', zIndex: '999999',
+        padding: '6px 10px', borderRadius: '9px', border: '1px solid rgba(255,255,255,.2)',
+        background: 'rgba(15,23,42,.88)', color: '#fff', fontSize: '12px', cursor: 'pointer',
+        boxShadow: '0 4px 14px rgba(0,0,0,.35)'
+      });
+      b.addEventListener('click', () => {
+        bahasa = bahasa === 'id' ? 'en' : 'id';
+        localStorage.setItem('luna_bahasa', bahasa);
+        b.textContent = bahasa === 'id' ? 'ID' : 'EN';
+        judul();
+        jalankan();
+      });
+      document.body.appendChild(b);
+    }
+    b.textContent = bahasa === 'id' ? 'ID' : 'EN';
+  }
+
+  function mulai() { judul(); tombol(); jalankan(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
   else mulai();
 
   let timer = null;
   const amati = new MutationObserver(() => {
+    if (bahasa !== 'id') return;
     clearTimeout(timer);
-    timer = setTimeout(() => jalankan(document.body), 120);
+    timer = setTimeout(() => jalankan(), 120);
   });
   amati.observe(document.documentElement, {
     childList: true, subtree: true, characterData: true,
