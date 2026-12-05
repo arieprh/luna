@@ -172,6 +172,8 @@ def terapkan(project_id: str, video_path: str) -> bool:
     for layer in layers:
         if str(layer.get("kind") or "") == "text":
             teks = str(layer.get("text") or "").strip()
+            if layer.get("uppercase"):
+                teks = teks.upper()
             if not teks:
                 continue
             temp = os.path.join(_assets(project_id), f"text_{uuid.uuid4().hex[:10]}.txt")

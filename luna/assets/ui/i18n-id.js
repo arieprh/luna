@@ -1065,7 +1065,7 @@
     function tambahTeks(teks) {
       const t = (teks || '').trim();
       if (!t) return;
-      layers.push({ kind: 'text', text: t, font: 'Anton', x: 0.5, y: 0.18, size: 0.07, opacity: 1, color: '#FFFFFF', stroke: 0, strokeColor: '#000000', box: false });
+      layers.push({ kind: 'text', text: t, font: 'Anton', x: 0.5, y: 0.18, size: 0.07, opacity: 1, color: '#FFFFFF', stroke: 0, strokeColor: '#000000', box: false, uppercase: false });
       gambarUlang(); daftar(); simpan(); pilih(layers.length - 1);
     }
 
@@ -1198,7 +1198,7 @@
       layers.forEach((l, i) => {
         const el = document.createElement(l.kind === 'text' ? 'div' : 'img');
         if (l.kind !== 'text') { el.src = l.url; el.draggable = false; }
-        else el.textContent = l.text;
+        else el.textContent = l.uppercase ? String(l.text || '').toUpperCase() : String(l.text || '');
         el.dataset.lunaLayer = '1';
         gaya(l, el);
         const sedangEdit = panel.style.display !== 'none' && i === aktif;
@@ -1294,16 +1294,19 @@
             <input type="color" id="luna-wm-strokecolor" value="${l.strokeColor || '#000000'}" style="width:38px;border:0;background:none">
           </div>
           <label style="display:block;margin-top:5px"><input type="checkbox" id="luna-wm-box"> Box putih</label>
+          <label style="display:block"><input type="checkbox" id="luna-wm-upper"> Huruf besar semua</label>
           <label style="display:block;margin-top:4px">Outline <span id="luna-wm-strokev"></span></label>
           <input type="range" id="luna-wm-stroke" min="0" max="8" value="${l.stroke || 0}" style="width:100%">`;
         fields.querySelector('#luna-wm-font').value = l.font || 'Anton';
         fields.querySelector('#luna-wm-box').checked = !!l.box;
+        fields.querySelector('#luna-wm-upper').checked = !!l.uppercase;
         fields.querySelector('#luna-wm-strokev').textContent = String(l.stroke || 0);
         fields.querySelector('#luna-wm-text').oninput = (e) => { l.text = e.target.value; layers[i] = l; gambarUlang(); daftar(); simpan(); };
         fields.querySelector('#luna-wm-font').onchange = (e) => { l.font = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-color').oninput = (e) => { l.color = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-strokecolor').oninput = (e) => { l.strokeColor = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-box').onchange = (e) => { l.box = e.target.checked; gambarUlang(); simpan(); };
+        fields.querySelector('#luna-wm-upper').onchange = (e) => { l.uppercase = e.target.checked; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-stroke').oninput = (e) => {
           l.stroke = Number(e.target.value);
           fields.querySelector('#luna-wm-strokev').textContent = e.target.value;
