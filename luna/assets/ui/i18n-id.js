@@ -892,9 +892,9 @@
       b.type = 'button';
       b.title = 'Ganti bahasa / Change language';
       Object.assign(b.style, {
-        position: 'fixed', right: '14px', bottom: '14px', zIndex: '999999',
-        padding: '6px 10px', borderRadius: '9px', border: '1px solid rgba(255,255,255,.2)',
-        background: 'rgba(15,23,42,.88)', color: '#fff', fontSize: '12px', cursor: 'pointer',
+        position: 'fixed', right: '8px', bottom: '8px', zIndex: '999999',
+        padding: '3px 6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.14)',
+        background: 'rgba(15,23,42,.7)', color: '#d1d5db', fontSize: '10px', cursor: 'pointer', opacity: '.8',
         boxShadow: '0 4px 14px rgba(0,0,0,.35)'
       });
       b.addEventListener('click', () => {
@@ -932,15 +932,15 @@
     btn.title = 'Bantuan cookies YouTube';
     btn.textContent = 'Cookies';
     Object.assign(btn.style, {
-      position: 'fixed', right: '14px', bottom: '52px', zIndex: '999999',
-      padding: '6px 10px', borderRadius: '9px', border: '1px solid rgba(255,255,255,.2)',
-      background: 'rgba(15,23,42,.88)', color: '#fff', fontSize: '12px', cursor: 'pointer',
+      position: 'fixed', right: '8px', bottom: '30px', zIndex: '999999',
+      padding: '3px 6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.14)',
+      background: 'rgba(15,23,42,.7)', color: '#d1d5db', fontSize: '10px', cursor: 'pointer', opacity: '.8',
       boxShadow: '0 4px 14px rgba(0,0,0,.35)'
     });
 
     const panel = document.createElement('div');
     panel.id = 'luna-cookies-panel';
-    panel.style.cssText = 'position:fixed;right:14px;bottom:90px;z-index:999999;width:330px;max-width:calc(100vw - 28px);padding:14px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:13px;display:none';
+    panel.style.cssText = 'position:fixed;right:8px;bottom:60px;z-index:999999;width:330px;max-width:calc(100vw - 28px);padding:14px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:13px;display:none';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <b>Cookies YouTube (18+)</b>
