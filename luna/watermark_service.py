@@ -120,54 +120,98 @@ def _probe(path: str) -> Tuple[int, int, float]:
         return 1080, 1920, 0.0
 
 
+FONT = {
+    "Poppins": "Poppins-Bold.ttf",
+    "Poppins ExtraBold": "Poppins-ExtraBold.ttf",
+    "Montserrat": "Montserrat-Bold.ttf",
+    "Anton": "Anton-Regular.ttf",
+    "Bebas Neue": "BebasNeue-Regular.ttf",
+    "Archivo Black": "ArchivoBlack-Regular.ttf",
+}
+
+
+def _font(name: str) -> str:
+    file = FONT.get(name or "", FONT["Poppins"])
+    path = os.path.join(os.path.dirname(__file__), "assets", "fonts", file)
+    if not os.path.isfile(path):
+        path = os.path.join(os.path.dirname(__file__), "assets", "fonts", FONT["Poppins"])
+    return path.replace("\\", "/").replace(":", "\\:")
+
+
+def _warna(value: str, fallback: str) -> str:
+    v = (value or "").strip()
+    return v if re.fullmatch(r"#[0-9a-fA-F]{6}", v) else fallback
+
+
 def terapkan(project_id: str, video_path: str) -> bool:
     layers = muat(project_id)
     if not layers or not os.path.isfile(video_path):
         return False
-    gambar = []
-    for layer in layers:
-        p = path_gambar(project_id, str(layer.get("id") or ""))
-        if p:
-            gambar.append((layer, p))
-    if not gambar:
-        return False
 
     W, H, durasi = _probe(video_path)
     ffmpeg = getattr(ffmpeg_setup, "FFMPEG", None) or shutil.which("ffmpeg") or "ffmpeg"
+
+    gambar = []
+    for layer in layers:
+        if str(layer.get("kind") or "") == "text":
+            continue
+        path = path_gambar(project_id, str(layer.get("id") or ""))
+        if path:
+            gambar.append((layer, path))
+    if not gambar and not any(str(l.get("kind") or "") == "text" for l in layers):
+        return False
+
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", video_path]
     for _, img in gambar:
         cmd += ["-loop", "1", "-t", str(max(durasi, 1)), "-i", img]
 
     filters = []
     base = "0:v"
-    bingkai = next(
-        ((i, layer, img) for i, (layer, img) in enumerate(gambar, start=1)
-         if layer.get("mode") == "frame" or layer.get("frame")),
-        None,
-    )
-    if bingkai:
-        nomor, _, _ = bingkai
-        filters.append(
-            f"[{nomor}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}[latar]"
-        )
-        vw, vh = int(W * 0.78), int(H * 0.78)
-        filters.append(
-            f"[0:v]scale={vw}:{vh}:force_original_aspect_ratio=decrease[vidtengah]"
-        )
-        filters.append("[latar][vidtengah]overlay=(W-w)/2:(H-h)/2[base]")
-        base = "base"
+    indeks_gambar = {id(layer): i for i, (layer, _) in enumerate(gambar, start=1)}
 
-    for i, (layer, _) in enumerate(gambar, start=1):
-        if bingkai and i == bingkai[0]:
+    for layer in layers:
+        if str(layer.get("kind") or "") == "text":
+            teks = str(layer.get("text") or "").strip()
+            if not teks:
+                continue
+            temp = os.path.join(_assets(project_id), f"text_{uuid.uuid4().hex[:10]}.txt")
+            with open(temp, "w", encoding="utf-8") as fh:
+                fh.write(teks)
+            font = _font(str(layer.get("font") or ""))
+            ukuran = max(10, int(W * max(0.01, min(0.2, float(layer.get("size", 0.06))))))
+            warna = _warna(str(layer.get("color") or ""), "#FFFFFF") + "@" + str(
+                max(0.05, min(1.0, float(layer.get("opacity", 1)))))
+            stroke = max(0, int(float(layer.get("stroke", 0))))
+            stroke_color = _warna(str(layer.get("strokeColor") or ""), "#000000").lstrip("#")
+            x = int(max(0, min(1, float(layer.get("x", 0.5)))) * W)
+            y = int(max(0, min(1, float(layer.get("y", 0.12)))) * H)
+            bagian = [
+                f"fontfile='{font}'",
+                f"textfile='{temp.replace(chr(92), '/').replace(':', chr(92)+':')}'",
+                f"fontsize={ukuran}",
+                f"fontcolor={warna}",
+                f"borderw={stroke}",
+                f"bordercolor=0x{stroke_color}",
+                f"x={x}",
+                f"y={y}",
+            ]
+            if layer.get("box"):
+                bagian += ["box=1", "boxcolor=white@0.85", "boxborderw=8"]
+            filters.append(f"[{base}]drawtext={':'.join(bagian)}[outtext{len(filters)}]")
+            base = f"outtext{len(filters)-1}"
             continue
-        latar = bool(layer.get("background")) or bool(layer.get("frame"))
+
+        nomor = indeks_gambar.get(id(layer))
+        if not nomor:
+            continue
+        latar = bool(layer.get("background") or layer.get("frame"))
         op = max(0.05, min(1.0, float(layer.get("opacity", 1))))
         if latar:
             skala = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
         else:
             lebar = max(8, int(W * max(0.02, min(1.0, float(layer.get("size", 0.18))))))
             skala = f"scale={lebar}:-2"
-        filters.append(f"[{i}:v]{skala},format=rgba,colorchannelmixer=aa={op}[lm{i}]")
+        filters.append(f"[{nomor}:v]{skala},format=rgba,colorchannelmixer=aa={op}[lm{nomor}]")
         if latar:
             xexpr, yexpr = "0", "0"
         else:
@@ -180,8 +224,8 @@ def terapkan(project_id: str, video_path: str) -> bool:
             a = float(layer.get("start") or 0)
             b = float(layer.get("end") or durasi or 9999)
             enable = f":enable='between(t,{a},{b})'"
-        filters.append(f"[{base}][lm{i}]overlay=x='{xexpr}':y='{yexpr}'{enable}[out{i}]")
-        base = f"out{i}"
+        filters.append(f"[{base}][lm{nomor}]overlay=x='{xexpr}':y='{yexpr}'{enable}[out{nomor}]")
+        base = f"out{nomor}"
 
     tmp = video_path + ".wm.mp4"
     cmd += ["-filter_complex", ";".join(filters), "-map", f"[{base}]",
