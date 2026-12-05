@@ -770,13 +770,13 @@
         <button type="button" id="luna-cookies-auto" style="background:#f5b301;color:#111;border:0;border-radius:8px;padding:6px 10px;cursor:pointer">Coba otomatis</button>
       </div>
       <input id="luna-cookies-profile" placeholder="Path profil browser (opsional)" style="width:100%;box-sizing:border-box;margin-bottom:8px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px;font-size:11px">
-      <textarea id="luna-cookies-text" rows="5" placeholder="Tempel isi cookies.txt dari ekstensi browser di sini..." style="width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:11px"></textarea>
+      <textarea id="luna-cookies-text" rows="5" placeholder="Tempel cookies.txt (Netscape) atau JSON dari ekstensi browser..." style="width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px;font-size:11px"></textarea>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button type="button" id="luna-cookies-save" style="flex:1;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px;cursor:pointer">Simpan cookies</button>
         <button type="button" id="luna-cookies-login" style="background:none;color:#93c5fd;border:1px solid #334155;border-radius:8px;padding:7px;cursor:pointer">Buka YouTube</button>
       </div>
       <div id="luna-cookies-status" style="margin-top:9px;color:#9ca3af;font-size:12px;line-height:1.4"></div>
-      <div style="margin-top:8px;color:#6b7280;font-size:11px">Tanpa ekstensi: ekspor cookies Netscape dari akun yang sudah login & terverifikasi umur, lalu tempel di atas.</div>
+      <div style="margin-top:8px;color:#6b7280;font-size:11px">Ekspor cookies dari ekstensi browser (Netscape atau JSON), lalu tempel di atas. Auto tidak jalan kalau DB browser terkunci.</div>
     `;
 
     function statusTeks(teks, ok) {

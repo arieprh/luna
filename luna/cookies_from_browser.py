@@ -3,6 +3,7 @@
 Dipakai oleh endpoint /api/settings/cookies-from-browser. File yang dihasilkan
 tetap cookies.txt di root aplikasi dan tidak pernah dicetak ke log.
 """
+import json
 import os
 import subprocess
 import sys
@@ -79,8 +80,13 @@ def simpan_teks(text: str, base_dir: str) -> Dict[str, Any]:
     isi = (text or "").strip()
     if not isi:
         return {"ok": False, "message": "Tempel isi cookies.txt dulu."}
+    if isi.startswith("{"):
+        hasil = _dari_json(isi)
+        if hasil is None:
+            return {"ok": False, "message": "JSON cookie tidak valid atau kosong."}
+        isi = hasil
     if "Netscape HTTP Cookie File" not in isi and "\t" not in isi:
-        return {"ok": False, "message": "Format bukan Netscape cookies.txt."}
+        return {"ok": False, "message": "Format bukan Netscape cookies.txt atau JSON cookie."}
     target = os.path.join(base_dir, "cookies.txt")
     with open(target, "w", encoding="utf-8", newline="") as fh:
         fh.write(isi if isi.endswith("\n") else isi + "\n")
@@ -91,3 +97,33 @@ def simpan_teks(text: str, base_dir: str) -> Dict[str, Any]:
             "message": "Tersimpan, tapi cookie login YouTube belum terdeteksi. Pastikan akun sudah login dan terverifikasi umur.",
         }
     return {"ok": True, "has_youtube_auth": True, "message": "Cookies tersimpan dan valid. Coba lagi video 18+."}
+
+
+def _dari_json(teks: str):
+    """Ubah ekspor cookies berbentuk JSON (ekstensi browser) jadi Netscape cookies.txt."""
+    try:
+        obj = json.loads(teks)
+    except Exception:
+        return None
+    cookies = obj.get("cookies") if isinstance(obj, dict) else obj
+    if not isinstance(cookies, list):
+        return None
+    baris = ["# Netscape HTTP Cookie File"]
+    for c in cookies:
+        if not isinstance(c, dict):
+            continue
+        domain = str(c.get("domain") or "").strip()
+        name = str(c.get("name") or "").strip()
+        if not domain or not name:
+            continue
+        value = str(c.get("value") or "")
+        path = str(c.get("path") or "/")
+        aman = "TRUE" if c.get("secure") else "FALSE"
+        sub = "TRUE" if domain.startswith(".") or str(c.get("hostOnly")).lower() == "true" else "FALSE"
+        try:
+            kedaluwarsa = int(float(c.get("expirationDate") or 0))
+        except (TypeError, ValueError):
+            kedaluwarsa = 0
+        awalan = "#HttpOnly_" if c.get("httpOnly") else ""
+        baris.append("\t".join([awalan + domain, sub, path, aman, str(kedaluwarsa), name, value]))
+    return "\n".join(baris) if len(baris) > 1 else None
