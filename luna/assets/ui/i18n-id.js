@@ -1200,6 +1200,7 @@
         if (l.kind !== 'text') { el.src = l.url; el.draggable = false; }
         else el.textContent = l.uppercase ? String(l.text || '').toUpperCase() : String(l.text || '');
         el.dataset.lunaLayer = '1';
+        el.style.touchAction = 'none';
         gaya(l, el);
         const sedangEdit = panel.style.display !== 'none' && i === aktif;
         if (sedangEdit) el.style.outline = '1px dashed rgba(255,255,255,.85)';
@@ -1232,25 +1233,34 @@
           const gagang = document.createElement('div');
           gagang.setAttribute('data-gagang', '1');
           Object.assign(gagang.style, {
-            position: 'absolute', width: '14px', height: '14px', background: '#fff',
+            position: 'absolute', width: '16px', height: '16px', background: '#fff',
             border: '2px solid #2563eb', borderRadius: '50%', cursor: 'nwse-resize',
-            pointerEvents: 'auto', zIndex: '30'
+            pointerEvents: 'auto', zIndex: '30', touchAction: 'none'
           });
-          const r = el.getBoundingClientRect(), wr = w.getBoundingClientRect();
-          gagang.style.left = (r.right - wr.left - 7) + 'px';
-          gagang.style.top = (r.bottom - wr.top - 7) + 'px';
+          const r0 = el.getBoundingClientRect(), wr0 = w.getBoundingClientRect();
+          gagang.style.left = (r0.right - wr0.left - 8) + 'px';
+          gagang.style.top = (r0.bottom - wr0.top - 8) + 'px';
           gagang.addEventListener('pointerdown', (ev) => {
             ev.preventDefault(); ev.stopPropagation();
-            const box = w.getBoundingClientRect();
+            const wr = w.getBoundingClientRect();
+            const awal = el.getBoundingClientRect();
             const sx = ev.clientX;
-            const lebarAwal = el.getBoundingClientRect().width;
+            const size0 = l.size;
+            const w0 = awal.width, h0 = awal.height;
+            const cx0 = (awal.left + awal.width / 2 - wr.left) / wr.width;
+            const cy0 = (awal.top + awal.height / 2 - wr.top) / wr.height;
+            const minPx = l.kind === 'text' ? 8 : 24;
             const ubah = (e) => {
-              const lebarBaru = Math.max(24, lebarAwal + (e.clientX - sx));
-              l.size = Math.max(0.005, Math.min(0.5, lebarBaru / (box.width * 3)));
+              const lebarBaru = Math.max(minPx, w0 + (e.clientX - sx));
+              const skala = lebarBaru / w0;
+              l.size = Math.max(0.005, Math.min(0.5, size0 * skala));
+              const rasio = l.size / size0;
+              l.x = Math.max(0, Math.min(1, cx0 + ((w0 * rasio - w0) / 2) / wr.width));
+              l.y = Math.max(0, Math.min(1, cy0 + ((h0 * rasio - h0) / 2) / wr.height));
               gaya(l, el);
               const r = el.getBoundingClientRect();
-              gagang.style.left = (r.right - box.left - 7) + 'px';
-              gagang.style.top = (r.bottom - box.top - 7) + 'px';
+              gagang.style.left = (r.right - wr.left - 8) + 'px';
+              gagang.style.top = (r.bottom - wr.top - 8) + 'px';
             };
             const lepas = () => { window.removeEventListener('pointermove', ubah); window.removeEventListener('pointerup', lepas); simpan(); };
             window.addEventListener('pointermove', ubah);
