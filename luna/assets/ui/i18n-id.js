@@ -1326,7 +1326,7 @@
         <button type="button" id="luna-wm-toggle" style="background:none;border:0;color:#e5e5e5;font-size:12px;font-weight:600;cursor:pointer;padding:0">Atur Overlay <span id="luna-wm-arrow">v</span></button>
         <button type="button" id="luna-wm-done" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer">Selesai</button>
       </div>
-      <div id="luna-wm-body" style="display:none;margin-top:8px">
+      <div id="luna-wm-body" style="display:none;margin-top:8px;max-height:30vh;overflow-y:auto;overscroll-behavior:contain">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px">
           <button type="button" id="luna-wm-add-logo" style="background:#1f1f1f;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px;font-size:10px;cursor:pointer">+ Logo</button>
           <button type="button" id="luna-wm-add-text" style="background:#1f1f1f;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px;font-size:10px;cursor:pointer">+ Teks</button>
@@ -1390,11 +1390,21 @@
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
       panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
     }
-    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; panel.scrollIntoView({ block: 'nearest' }); const b = panel.querySelector('#luna-wm-body'); if (b) b.style.display = 'block'; gambarUlang(); }
+    function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; const b = panel.querySelector('#luna-wm-body'); if (b) b.style.display = 'block'; const a = document.getElementById('audioSection'); if (a) a.scrollTop = a.scrollHeight; gambarUlang(); }
 
     function mulai() {
       const audio = document.getElementById('audioSection');
-      if (audio) { audio.style.overflowY = 'auto'; audio.style.maxHeight = '62vh'; }
+      if (audio) {
+        audio.style.overflowY = 'auto';
+        audio.style.maxHeight = '38vh';
+        audio.style.flexShrink = '1';
+        audio.style.minHeight = '0';
+        audio.style.overscrollBehavior = 'contain';
+      }
+      const listWrap = document.getElementById('leftListWrap');
+      if (listWrap) listWrap.style.minHeight = '160px';
+      const clips = document.getElementById('aiClipsList');
+      if (clips) clips.style.minHeight = '120px';
       pasangTombol();
       const kiri = document.getElementById('fvAudioExtras');
       if (kiri) kiri.appendChild(panel);
