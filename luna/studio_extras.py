@@ -72,6 +72,9 @@ class ThumbnailIn(BaseModel):
     stroke: int = 0
     strokeColor: str = "#000000"
     box: bool = False
+    y: float = 0.08
+    align: str = "center"
+    aspect: str = "9:16"
 
 
 @router.get("/api/templates")
@@ -181,9 +184,21 @@ def buat_thumbnail(project_id: str, body: ThumbnailIn):
     warna = body.color if re.fullmatch(r"#[0-9a-fA-F]{6}", body.color or "") else "#FFFFFF"
     stroke_color = body.strokeColor if re.fullmatch(r"#[0-9a-fA-F]{6}", body.strokeColor or "") else "#000000"
     ukuran = max(12, int(1080 * max(0.02, min(0.2, float(body.size)))))
-    vf = f"scale=1080:-2,drawtext=fontfile='{font}':textfile='{tf.replace(chr(92), '/').replace(':', chr(92)+':')}'"
+    if str(body.aspect) == "9:16":
+        skala = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
+    else:
+        skala = "scale=1080:-2"
+    y = max(0.0, min(1.0, float(body.y)))
+    align = str(body.align or "center")
+    if align == "left":
+        x = "x=w*0.06"
+    elif align == "right":
+        x = "x=w-text_w-w*0.06"
+    else:
+        x = "x=(w-text_w)/2"
+    vf = f"{skala},drawtext=fontfile='{font}':textfile='{tf.replace(chr(92), '/').replace(':', chr(92)+':')}'"
     vf += f":fontsize={ukuran}:fontcolor={warna}@1:borderw={int(body.stroke)}:bordercolor=0x{stroke_color.lstrip('#')}"
-    vf += ":x=(w-text_w)/2:y=h*0.10"
+    vf += f":{x}:y=(h-text_h)*{y}"
     if body.box:
         vf += ":box=1:boxcolor=white@0.86:boxborderw=18"
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", str(max(0, body.time)),

@@ -1432,62 +1432,148 @@
   })();
 
 
-  // Generator thumbnail Studio (fork arieprh)
+  // Generator thumbnail Studio (fork arieprh) - dengan preview langsung
   (() => {
     const cocok = location.pathname.match(/\/studio\/([^/]+)/);
     if (!cocok) return;
     const pid = decodeURIComponent(cocok[1]);
     const btn = document.createElement('button');
     btn.id = 'luna-thumb-btn'; btn.type = 'button'; btn.textContent = 'Thumbnail';
-    btn.className = 'export-pill-btn';
-    btn.title = 'Buat gambar thumbnail';
+    btn.className = 'export-pill-btn'; btn.title = 'Buat gambar thumbnail';
     const panel = document.createElement('div');
     panel.id = 'luna-thumb-panel';
-    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:310px;max-height:80vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
+    panel.style.cssText = 'position:fixed;right:14px;top:76px;z-index:999999;width:330px;max-height:84vh;overflow-y:auto;padding:12px;border-radius:12px;background:#111a2b;color:#e5e7eb;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:12px;display:none';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <b>Buat Thumbnail</b><button type="button" id="luna-thumb-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
       </div>
-      <label style="font-size:11px;color:#9ca3af">Teks headline</label>
+      <canvas id="luna-thumb-canvas" style="width:100%;border-radius:8px;background:#000"></canvas>
+      <label style="font-size:11px;color:#9ca3af;display:block;margin-top:8px">Teks headline</label>
       <textarea id="luna-thumb-text" rows="2" style="width:100%;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px;font-size:11px"></textarea>
       <div style="display:flex;gap:6px;margin-top:6px">
-        <input id="luna-thumb-time" type="number" step="0.1" value="1" title="Detik" style="width:70px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px;font-size:11px">
+        <input id="luna-thumb-time" type="number" step="0.1" value="1" title="Detik" style="width:66px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px;font-size:11px">
         <select id="luna-thumb-font" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px;font-size:11px"><option>Anton</option><option>Bebas Neue</option><option>Poppins</option><option>Montserrat</option></select>
         <input id="luna-thumb-color" type="color" value="#ffffff" style="width:34px;border:0;background:none">
       </div>
-      <div>Ukuran <input id="luna-thumb-size" type="range" min="3" max="15" value="8" style="width:100%"></div>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <select id="luna-thumb-align" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px;font-size:11px"><option value="center">Tengah</option><option value="left">Kiri</option><option value="right">Kanan</option></select>
+        <select id="luna-thumb-aspect" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px;font-size:11px"><option value="9:16">9:16 Short</option><option value="source">Sesuai video</option></select>
+      </div>
+      <div>Ukuran <span id="luna-thumb-sizev">8%</span></div><input id="luna-thumb-size" type="range" min="2" max="20" value="8" style="width:100%">
+      <div>Posisi Y <span id="luna-thumb-yv">8%</span></div><input id="luna-thumb-y" type="range" min="0" max="100" value="8" style="width:100%">
       <label style="display:block;margin-top:4px"><input type="checkbox" id="luna-thumb-box" checked> Box putih</label>
       <button type="button" id="luna-thumb-go" style="width:100%;margin-top:8px;background:#f5b301;color:#111;border:0;border-radius:8px;padding:8px;font-size:12px;cursor:pointer">Buat Thumbnail</button>
       <div id="luna-thumb-status" style="margin-top:6px;font-size:11px;color:#9ca3af"></div>
       <img id="luna-thumb-img" style="width:100%;margin-top:8px;border-radius:8px;display:none">
       <a id="luna-thumb-dl" style="display:none;margin-top:6px;color:#93c5fd;font-size:11px" download>Unduh JPG</a>
+      <video id="luna-thumb-src" muted playsinline style="display:none"></video>
     `;
+    const q = (sel) => panel.querySelector(sel);
+    let siap = false;
+    const vid = q('#luna-thumb-src');
+
+    function ukuranCanvas() {
+      const c = q('#luna-thumb-canvas');
+      const aspek = q('#luna-thumb-aspect').value;
+      if (aspek === '9:16') { c.width = 270; c.height = 480; }
+      else {
+        const v = document.getElementById('videoEl');
+        const r = v && v.videoWidth ? v.videoWidth / v.videoHeight : 16 / 9;
+        c.width = 270; c.height = Math.round(270 / r);
+      }
+    }
+    function gambar() {
+      const c = q('#luna-thumb-canvas');
+      const ctx = c.getContext('2d');
+      ukuranCanvas();
+      const v = document.getElementById('videoEl');
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, c.width, c.height);
+      const src = vid.readyState >= 2 ? vid : v;
+      if (src && src.videoWidth) {
+        const vw = src.videoWidth, vh = src.videoHeight;
+        const skala = Math.max(c.width / vw, c.height / vh);
+        const dw = vw * skala, dh = vh * skala;
+        ctx.drawImage(src, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+      }
+      const teks = q('#luna-thumb-text').value || '';
+      if (!teks.trim()) return;
+      const size = Number(q('#luna-thumb-size').value) / 100;
+      const font = q('#luna-thumb-font').value;
+      const px = Math.max(6, size * c.width);
+      ctx.font = `700 ${px}px "${font}", sans-serif`;
+      ctx.textBaseline = 'top';
+      const garis = teks.split('\n');
+      const lineH = px * 1.1;
+      const total = lineH * garis.length;
+      const y = (c.height - total) * (Number(q('#luna-thumb-y').value) / 100);
+      const align = q('#luna-thumb-align').value;
+      garis.forEach((baris, i) => {
+        const lebar = ctx.measureText(baris).width;
+        let x = (c.width - lebar) / 2;
+        if (align === 'left') x = c.width * 0.04;
+        if (align === 'right') x = c.width - lebar - c.width * 0.04;
+        if (q('#luna-thumb-box').checked) {
+          ctx.fillStyle = 'rgba(255,255,255,.86)';
+          ctx.fillRect(x - 4, y + i * lineH - 2, lebar + 8, lineH);
+        }
+        ctx.lineWidth = Math.max(1, px * 0.08);
+        ctx.strokeStyle = '#000';
+        ctx.strokeText(baris, x, y + i * lineH);
+        ctx.fillStyle = q('#luna-thumb-color').value;
+        ctx.fillText(baris, x, y + i * lineH);
+      });
+    }
+    function siapkanVideo() {
+      const v = document.getElementById('videoEl');
+      if (!v || !v.currentSrc) return;
+      if (vid.src !== v.currentSrc) vid.src = v.currentSrc;
+      try { vid.currentTime = Number(q('#luna-thumb-time').value) || 1; } catch (e) {}
+    }
+
     function mulai() {
       const induk = document.getElementById('btnExportWorkspace')?.parentElement;
       if (induk) induk.insertBefore(btn, document.getElementById('btnExportWorkspace'));
       else document.body.appendChild(btn);
       document.body.appendChild(panel);
-      const status = (t) => { panel.querySelector('#luna-thumb-status').textContent = t; };
+      const status = (t) => { q('#luna-thumb-status').textContent = t; };
+      const perbarui = () => {
+        q('#luna-thumb-sizev').textContent = q('#luna-thumb-size').value + '%';
+        q('#luna-thumb-yv').textContent = q('#luna-thumb-y').value + '%';
+        gambar();
+      };
+      vid.addEventListener('loadeddata', gambar);
+      vid.addEventListener('seeked', gambar);
+      ['#luna-thumb-text','#luna-thumb-time','#luna-thumb-font','#luna-thumb-color','#luna-thumb-size','#luna-thumb-y','#luna-thumb-align','#luna-thumb-aspect','#luna-thumb-box'].forEach((sel) => {
+        q(sel).addEventListener('input', perbarui);
+      });
+      q('#luna-thumb-time').addEventListener('change', () => { siapkanVideo(); });
       btn.onclick = () => {
         panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
         if (panel.style.display === 'block') {
           const judul = document.getElementById('projectTitle')?.textContent || '';
-          if (!panel.querySelector('#luna-thumb-text').value) panel.querySelector('#luna-thumb-text').value = judul;
+          if (!q('#luna-thumb-text').value) q('#luna-thumb-text').value = judul;
           const v = document.getElementById('videoEl');
-          if (v && v.currentTime) panel.querySelector('#luna-thumb-time').value = v.currentTime.toFixed(1);
+          if (v && v.currentTime) q('#luna-thumb-time').value = v.currentTime.toFixed(1);
+          siapkanVideo(); perbarui();
         }
       };
-      panel.querySelector('#luna-thumb-close').onclick = () => { panel.style.display = 'none'; };
-      panel.querySelector('#luna-thumb-go').onclick = async () => {
+      q('#luna-thumb-close').onclick = () => { panel.style.display = 'none'; };
+      q('#luna-thumb-go').onclick = async () => {
+        perbarui();
         status('Membuat...');
         const body = {
-          time: Number(panel.querySelector('#luna-thumb-time').value) || 1,
-          text: panel.querySelector('#luna-thumb-text').value,
-          font: panel.querySelector('#luna-thumb-font').value,
-          size: Number(panel.querySelector('#luna-thumb-size').value) / 100,
-          color: panel.querySelector('#luna-thumb-color').value,
+          time: Number(q('#luna-thumb-time').value) || 1,
+          text: q('#luna-thumb-text').value,
+          font: q('#luna-thumb-font').value,
+          size: Number(q('#luna-thumb-size').value) / 100,
+          color: q('#luna-thumb-color').value,
           stroke: 2, strokeColor: '#000000',
-          box: panel.querySelector('#luna-thumb-box').checked,
+          box: q('#luna-thumb-box').checked,
+          y: Number(q('#luna-thumb-y').value) / 100,
+          align: q('#luna-thumb-align').value,
+          aspect: q('#luna-thumb-aspect').value,
         };
         try {
           const r = await fetch(`/api/studio/${encodeURIComponent(pid)}/thumbnail`, {
@@ -1495,19 +1581,17 @@
           }).then(x => x.json());
           if (!r.ok) { status(r.detail || 'Gagal'); return; }
           const url = r.url + '?t=' + Date.now();
-          const img = panel.querySelector('#luna-thumb-img');
+          const img = q('#luna-thumb-img');
           img.src = url; img.style.display = 'block';
-          const dl = panel.querySelector('#luna-thumb-dl');
+          const dl = q('#luna-thumb-dl');
           dl.href = url; dl.style.display = 'inline';
-          status('Thumbnail jadi.');
+          status('Thumbnail jadi. Ubah pengaturan lalu klik Buat lagi untuk versi baru.');
         } catch (e) { status('Gagal: ' + e.message); }
       };
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai);
     else mulai();
   })();
-
-
   // Generator caption sosial Studio (fork arieprh)
   (() => {
     const cocok = location.pathname.match(/\/studio\/([^/]+)/);
