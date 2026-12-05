@@ -1065,7 +1065,7 @@
     function tambahTeks(teks) {
       const t = (teks || '').trim();
       if (!t) return;
-      layers.push({ kind: 'text', text: t, font: 'Anton', x: 0.5, y: 0.18, size: 0.07, opacity: 1, color: '#FFFFFF', stroke: 2, strokeColor: '#000000', box: false });
+      layers.push({ kind: 'text', text: t, font: 'Anton', x: 0.5, y: 0.18, size: 0.07, opacity: 1, color: '#FFFFFF', stroke: 0, strokeColor: '#000000', box: false });
       gambarUlang(); daftar(); simpan(); pilih(layers.length - 1);
     }
 
@@ -1178,7 +1178,9 @@
         el.style.fontFamily = l.font || 'Anton';
         el.style.fontSize = lebarPreview + 'px';
         el.style.color = l.color || '#FFFFFF';
-        el.style.textShadow = `${l.stroke || 0}px ${l.stroke || 0}px 0 ${l.strokeColor || '#000000'}, -${l.stroke || 0}px -${l.stroke || 0}px 0 ${l.strokeColor || '#000000'}`;
+        const tebal = Number(l.stroke || 0);
+        el.style.webkitTextStroke = tebal > 0 ? `${tebal}px ${l.strokeColor || '#000000'}` : '0';
+        el.style.textShadow = 'none';
         el.style.background = l.box ? 'rgba(255,255,255,.9)' : 'transparent';
         el.style.padding = l.box ? '0 8px' : '0';
         el.style.textAlign = 'center';
@@ -1291,14 +1293,22 @@
             <input type="color" id="luna-wm-color" value="${l.color || '#ffffff'}" style="width:38px;border:0;background:none">
             <input type="color" id="luna-wm-strokecolor" value="${l.strokeColor || '#000000'}" style="width:38px;border:0;background:none">
           </div>
-          <label style="display:block;margin-top:5px"><input type="checkbox" id="luna-wm-box"> Box putih</label>`;
+          <label style="display:block;margin-top:5px"><input type="checkbox" id="luna-wm-box"> Box putih</label>
+          <label style="display:block;margin-top:4px">Outline <span id="luna-wm-strokev"></span></label>
+          <input type="range" id="luna-wm-stroke" min="0" max="8" value="${l.stroke || 0}" style="width:100%">`;
         fields.querySelector('#luna-wm-font').value = l.font || 'Anton';
         fields.querySelector('#luna-wm-box').checked = !!l.box;
+        fields.querySelector('#luna-wm-strokev').textContent = String(l.stroke || 0);
         fields.querySelector('#luna-wm-text').oninput = (e) => { l.text = e.target.value; layers[i] = l; gambarUlang(); daftar(); simpan(); };
         fields.querySelector('#luna-wm-font').onchange = (e) => { l.font = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-color').oninput = (e) => { l.color = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-strokecolor').oninput = (e) => { l.strokeColor = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-box').onchange = (e) => { l.box = e.target.checked; gambarUlang(); simpan(); };
+        fields.querySelector('#luna-wm-stroke').oninput = (e) => {
+          l.stroke = Number(e.target.value);
+          fields.querySelector('#luna-wm-strokev').textContent = e.target.value;
+          gambarUlang(); simpan();
+        };
       } else {
         fields.innerHTML = `<div style="display:flex;gap:9px;align-items:center"><img src="${l.url}" style="width:46px;height:46px;object-fit:cover;border-radius:8px"><span style="font-size:11px;color:#9ca3af">${(l.name || 'Logo').replace(/</g, '&lt;')}</span></div>`;
       }
