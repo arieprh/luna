@@ -217,10 +217,10 @@ def terapkan(project_id: str, video_path: str) -> bool:
         if latar:
             xexpr, yexpr = "0", "0"
         else:
-            x = int(float(layer.get("x", 0.5)) * W - W * max(0.02, min(1.0, float(layer.get("size", 0.18)))) / 2)
-            y = int(float(layer.get("y", 0.12)) * H)
-            xexpr = f"{x}+10*sin(2*PI*t/6)" if layer.get("animated") else str(x)
-            yexpr = str(y)
+            cx = int(float(layer.get("x", 0.5)) * W)
+            cy = int(float(layer.get("y", 0.12)) * H)
+            xexpr = f"{cx}-w/2" + ("+10*sin(2*PI*t/6)" if layer.get("animated") else "")
+            yexpr = f"{cy}-h/2"
         enable = ""
         if layer.get("start") or layer.get("end"):
             a = float(layer.get("start") or 0)
