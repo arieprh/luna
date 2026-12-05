@@ -891,11 +891,11 @@
       b.id = 'luna-bahasa-btn';
       b.type = 'button';
       b.title = 'Ganti bahasa / Change language';
+      const induk = document.getElementById('settingsModalHeading')?.parentElement || document.body;
       Object.assign(b.style, {
-        position: 'fixed', right: '8px', bottom: '8px', zIndex: '999999',
-        padding: '3px 6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.14)',
-        background: 'rgba(15,23,42,.7)', color: '#d1d5db', fontSize: '10px', cursor: 'pointer', opacity: '.8',
-        boxShadow: '0 4px 14px rgba(0,0,0,.35)'
+        marginLeft: '8px', padding: '4px 8px', borderRadius: '8px',
+        border: '1px solid rgba(255,255,255,.2)', background: 'rgba(255,255,255,.08)',
+        color: '#fff', fontSize: '12px', cursor: 'pointer'
       });
       b.addEventListener('click', () => {
         bahasa = bahasa === 'id' ? 'en' : 'id';
@@ -904,9 +904,9 @@
         judul();
         jalankan();
       });
-      document.body.appendChild(b);
+      induk.appendChild(b);
     }
-    b.textContent = bahasa === 'id' ? 'ID' : 'EN';
+    b.textContent = bahasa === 'id' ? 'Bahasa: ID' : 'Language: EN';
   }
 
   function mulai() { judul(); tombol(); jalankan(); }
@@ -931,11 +931,11 @@
     btn.type = 'button';
     btn.title = 'Bantuan cookies YouTube';
     btn.textContent = 'Cookies';
+    const induk = document.getElementById('settingsModalHeading')?.parentElement || document.body;
     Object.assign(btn.style, {
-      position: 'fixed', right: '8px', bottom: '30px', zIndex: '999999',
-      padding: '3px 6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.14)',
-      background: 'rgba(15,23,42,.7)', color: '#d1d5db', fontSize: '10px', cursor: 'pointer', opacity: '.8',
-      boxShadow: '0 4px 14px rgba(0,0,0,.35)'
+      marginLeft: '8px', padding: '4px 8px', borderRadius: '8px',
+      border: '1px solid rgba(255,255,255,.2)', background: 'rgba(255,255,255,.08)',
+      color: '#fff', fontSize: '12px', cursor: 'pointer'
     });
 
     const panel = document.createElement('div');
@@ -980,7 +980,7 @@
 
     function pasang() {
       if (document.getElementById('luna-cookies-btn')) return;
-      document.body.appendChild(btn);
+      induk.appendChild(btn);
       document.body.appendChild(panel);
       panel.querySelector('#luna-cookies-close').onclick = () => { panel.style.display = 'none'; };
       panel.querySelector('#luna-cookies-auto').onclick = () =>
@@ -991,7 +991,10 @@
       panel.querySelector('#luna-cookies-save').onclick = () =>
         kirim('/api/settings/cookies-text', { text: panel.querySelector('#luna-cookies-text').value });
       panel.querySelector('#luna-cookies-login').onclick = () => window.open('https://www.youtube.com/', '_blank');
-      btn.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; };
+      btn.onclick = () => {
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        if (panel.style.display === 'block') Object.assign(panel.style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)', right: 'auto', bottom: 'auto' });
+      };
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang);
@@ -1011,7 +1014,9 @@
     btn.type = 'button';
     btn.textContent = 'Logo';
     btn.title = 'Watermark / logo';
-    Object.assign(btn.style, {
+    const induk = document.getElementById('btnExportWorkspace')?.parentElement;
+    if (induk) btn.className = 'export-pill-btn';
+    else Object.assign(btn.style, {
       position: 'fixed', right: '8px', bottom: '52px', zIndex: '999999',
       padding: '3px 6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,.14)',
       background: 'rgba(15,23,42,.7)', color: '#d1d5db', fontSize: '10px', cursor: 'pointer', opacity: '.8'
@@ -1025,6 +1030,14 @@
         <b>Watermark / Logo</b><button type="button" id="luna-wm-close" style="background:none;border:0;color:#9ca3af;cursor:pointer">Tutup</button>
       </div>
       <input type="file" id="luna-wm-file" accept="image/png,image/jpeg,image/webp" multiple style="width:100%;font-size:11px;margin-bottom:8px">
+      <select id="luna-wm-preset" style="width:100%;margin-bottom:8px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px;font-size:11px">
+        <option value="">Preset ukuran / frame...</option>
+        <option value="small">Logo kecil - kanan atas</option>
+        <option value="banner-top">Banner atas</option>
+        <option value="banner-bottom">Banner bawah</option>
+        <option value="center">Tengah</option>
+        <option value="full">Penuh / background</option>
+      </select>
       <div id="luna-wm-list" style="max-height:110px;overflow:auto;margin-bottom:8px"></div>
       <div id="luna-wm-controls" style="border-top:1px solid rgba(255,255,255,.1);padding-top:8px;display:none">
         <div>Opasitas <span id="luna-wm-opv"></span></div>
@@ -1097,11 +1110,19 @@
     }
     function gaya(layer, img) {
       if (!img) return;
+      const video = document.querySelector('video');
+      const parent = indukVideo();
+      if (!video || !parent) return;
+      const vr = video.getBoundingClientRect(), pr = parent.getBoundingClientRect();
+      const latar = !!layer.background;
+      const lebar = latar ? vr.width : Math.max(12, vr.width * layer.size);
+      const tinggi = latar ? vr.height : (img.naturalWidth ? lebar * img.naturalHeight / img.naturalWidth : lebar * 0.4);
+      const x = (vr.left - pr.left) + (latar ? 0 : layer.x * vr.width - lebar / 2);
+      const y = (vr.top - pr.top) + (latar ? 0 : layer.y * vr.height - tinggi / 2);
       Object.assign(img.style, {
-        position: 'absolute', left: (layer.x * 100) + '%', top: (layer.y * 100) + '%',
-        width: (layer.size * 100) + '%', opacity: String(layer.opacity),
-        transform: 'translate(-50%, -50%)', zIndex: '20', cursor: 'move',
-        pointerEvents: 'auto', userSelect: 'none'
+        position: 'absolute', left: x + 'px', top: y + 'px', width: lebar + 'px', height: tinggi + 'px',
+        objectFit: latar ? 'cover' : 'contain', opacity: String(layer.opacity),
+        transform: 'none', zIndex: '20', cursor: 'move', pointerEvents: 'auto', userSelect: 'none'
       });
     }
     function daftar() {
@@ -1157,12 +1178,17 @@
     }
 
     function mulai() {
-      document.body.appendChild(btn);
+      if (induk) induk.insertBefore(btn, document.getElementById('btnExportWorkspace'));
+      else document.body.appendChild(btn);
       document.body.appendChild(panel);
       btn.onclick = () => {
         panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-        if (panel.style.display === 'block') { pasang(); muat(); }
+        if (panel.style.display === 'block') {
+          Object.assign(panel.style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)', right: 'auto', bottom: 'auto' });
+          pasang(); muat();
+        }
       };
+      window.addEventListener('resize', () => pasang());
       panel.querySelector('#luna-wm-close').onclick = () => { panel.style.display = 'none'; };
       panel.querySelector('#luna-wm-file').onchange = async (ev) => {
         for (const file of ev.target.files) {
@@ -1174,6 +1200,19 @@
         }
         pasang(); daftar(); simpan();
         ev.target.value = '';
+      };
+      panel.querySelector('#luna-wm-preset').onchange = (e) => {
+        if (aktif < 0) return;
+        const set = {
+          small: { size: 0.14, x: 0.86, y: 0.09, background: false },
+          'banner-top': { size: 0.9, x: 0.5, y: 0.14, background: false },
+          'banner-bottom': { size: 0.9, x: 0.5, y: 0.86, background: false },
+          center: { size: 0.4, x: 0.5, y: 0.5, background: false },
+          full: { size: 1, x: 0.5, y: 0.5, background: true },
+        }[e.target.value];
+        if (!set) return;
+        Object.assign(layers[aktif], set);
+        pasang(); daftar(); simpan();
       };
       panel.querySelector('#luna-wm-op').oninput = (e) => {
         if (aktif < 0) return;
