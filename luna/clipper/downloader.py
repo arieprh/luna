@@ -327,6 +327,26 @@ def _extract_heatmap(info: Dict) -> List[Dict]:
     return heatmap
 
 
+def _extract_chapters(info: Dict) -> List[Dict]:
+    """Normalize yt-dlp video chapters into [{start, end, title}] sorted by start time."""
+    chapters: List[Dict] = []
+    for item in (info.get("chapters") or []):
+        if not isinstance(item, dict):
+            continue
+        title = " ".join(str(item.get("title") or "").split()).strip()[:100]
+        if not title:
+            continue
+        try:
+            s = max(0.0, float(item["start_time"]))
+            e = float(item["end_time"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if e > s:
+            chapters.append({"start": round(s, 2), "end": round(e, 2), "title": title})
+    chapters.sort(key=lambda c: c["start"])
+    return chapters[:80]
+
+
 def _extract_subtitle_tracks(info: Dict) -> Dict[str, Dict[str, Dict[str, str]]]:
     """Extract compact json3/vtt subtitle URL maps from yt-dlp info metadata."""
     out: Dict[str, Dict[str, Dict[str, str]]] = {"manual": {}, "auto": {}}
@@ -361,6 +381,8 @@ def _populate_download_info(info: Dict) -> Dict:
         "duration": info.get("duration") or 0,
         "language": str(info.get("language") or "").strip(),
         "heatmap": _extract_heatmap(info),
+        "chapters": _extract_chapters(info),
+        "categories": [str(c).strip() for c in (info.get("categories") or [])[:5] if str(c).strip()],
         "subtitle_tracks": _extract_subtitle_tracks(info),
     }
     with _LAST_DOWNLOAD_INFO_LOCK:
@@ -458,6 +480,42 @@ def _apply_clip_cookie_opt(ydl_opts: Dict) -> None:
         ydl_opts["cookiefile"] = cookie_file
 
 
+class ActiveLivestreamError(RuntimeError):
+    """Raised when a YouTube URL points to an active or upcoming livestream."""
+
+
+def is_active_livestream_info(info: Optional[Dict]) -> bool:
+    """Return True only when a stream is live now or upcoming (never finished VODs)."""
+    if not isinstance(info, dict):
+        return False
+    if info.get("is_live") is True:
+        return True
+    live_status = str(info.get("live_status") or "").strip().lower()
+    return live_status in ("is_live", "is_upcoming")
+
+
+def raise_if_active_livestream(info: Optional[Dict]) -> None:
+    """Abort downloads cleanly when a livestream has not finished yet."""
+    if not is_active_livestream_info(info):
+        return
+    live_status = str((info or {}).get("live_status") or "").strip().lower()
+    if live_status == "is_upcoming":
+        raise ActiveLivestreamError(
+            "This YouTube livestream or premiere has not started yet. "
+            "Wait until it finishes, then try again."
+        )
+    raise ActiveLivestreamError(
+        "This YouTube livestream is still in progress. "
+        "Wait until the stream finishes before downloading or clipping."
+    )
+
+
+def reject_active_livestream_filter(info: Dict, *, incomplete: bool = False) -> Optional[str]:
+    """yt-dlp match_filter callback that rejects ongoing or upcoming livestreams."""
+    raise_if_active_livestream(info)
+    return None
+
+
 def download_youtube_local(
     video_url: str,
     fmt: str = "1080",
@@ -519,6 +577,7 @@ def download_youtube_local(
         "noprogress": False,
         "noplaylist": True,
         "playlist_items": "1",
+        "match_filter": reject_active_livestream_filter,
         **YTDLP_DOWNLOAD_TUNING,
     }
     _apply_clip_cookie_opt(ydl_opts)
@@ -563,7 +622,15 @@ def probe_youtube_metadata(video_url: str) -> Dict:
     """Fetch metadata (duration, title, channel, Most Replayed heatmap) without downloading video."""
     local_path = _resolve_local_path(video_url)
     if local_path:
-        return {"id": "", "title": Path(local_path).stem, "channel": "", "duration": 0, "heatmap": []}
+        return {
+            "id": "",
+            "title": Path(local_path).stem,
+            "channel": "",
+            "duration": 0,
+            "heatmap": [],
+            "chapters": [],
+            "categories": [],
+        }
 
     yt_dlp = _import_ytdlp()
     ydl_opts = {
@@ -577,6 +644,7 @@ def probe_youtube_metadata(video_url: str) -> Dict:
     def _probe(cur_opts: Dict) -> Dict:
         with create_youtube_dl(cur_opts, ytdlp_mod=yt_dlp) as ydl:
             info = _normalize_playlist_info(ydl.extract_info(video_url, download=False))
+            raise_if_active_livestream(info)
             populated = _populate_download_info(info)
             _save_download_info_sidecar(shared_video_cache_dir(), populated)
             return populated
@@ -619,6 +687,7 @@ def download_audio_only(
         "noprogress": False,
         "noplaylist": True,
         "playlist_items": "1",
+        "match_filter": reject_active_livestream_filter,
         **YTDLP_DOWNLOAD_TUNING,
     }
     _apply_clip_cookie_opt(ydl_opts)
@@ -788,6 +857,7 @@ def download_clip_sections(
         "noprogress": False,
         "noplaylist": True,
         "playlist_items": "1",
+        "match_filter": reject_active_livestream_filter,
         **YTDLP_DOWNLOAD_TUNING,
     }
     _apply_clip_cookie_opt(base_opts)
