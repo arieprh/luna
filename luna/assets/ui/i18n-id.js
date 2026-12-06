@@ -1059,6 +1059,7 @@
     const pid = decodeURIComponent(cocok[1]);
     let layers = [];
     let aktif = -1;
+    const indek = () => aktif >= 0 ? aktif : (layers.length === 1 ? 0 : -1);
     const api = (path, opt) => fetch(path, opt).then(r => r.json());
 
     function tombolLabel(id, teks, onPilih) {
@@ -1542,8 +1543,9 @@
       panel.querySelector('#luna-wm-add-logo').onclick = () => document.getElementById('luna-wm-input')?.click();
       panel.querySelector('#luna-wm-add-text').onclick = () => tambahTeks(prompt('Tulis teks overlay:') || '');
       panel.querySelector('#luna-wm-center').onclick = () => {
-        if (aktif < 0) return catatan('Pilih logo/teks dulu.');
-        layers[aktif].x = 0.5; layers[aktif].y = 0.5;
+        const idx = indek();
+        if (idx < 0) return catatan('Pilih logo/teks dulu.');
+        layers[idx].x = 0.5; layers[idx].y = 0.5;
         gambarUlang(); simpan();
       };
       async function muatTemplate() {
@@ -1582,24 +1584,27 @@
       };
       muatTemplate();
       panel.querySelector('#luna-wm-op').oninput = (e) => {
-        if (aktif < 0) return;
-        layers[aktif].opacity = Number(e.target.value) / 100;
+        const idx = indek();
+        if (idx < 0) return;
+        layers[idx].opacity = Number(e.target.value) / 100;
         panel.querySelector('#luna-wm-opv').textContent = e.target.value + '%';
         gambarUlang(); simpan();
       };
       panel.querySelector('#luna-wm-sz').oninput = (e) => {
-        if (aktif < 0) return;
-        layers[aktif].size = Math.max(0.005, Number(e.target.value) / 100);
+        const idx = indek();
+        if (idx < 0) return;
+        layers[idx].size = Math.max(0.005, Number(e.target.value) / 100);
         panel.querySelector('#luna-wm-szv').textContent = e.target.value + '%';
         gambarUlang(); simpan();
       };
       ['#luna-wm-start', '#luna-wm-end'].forEach((sel) => {
         panel.querySelector(sel).oninput = (e) => {
-          if (aktif < 0) return;
+          const idx = indek();
+          if (idx < 0) return;
           const kunci = sel === '#luna-wm-start' ? 'start' : 'end';
           const nilai = e.target.value.trim();
-          if (nilai === '') delete layers[aktif][kunci];
-          else layers[aktif][kunci] = Number(nilai);
+          if (nilai === '') delete layers[idx][kunci];
+          else layers[idx][kunci] = Number(nilai);
           simpan(); sinkronWaktu();
         };
       });
