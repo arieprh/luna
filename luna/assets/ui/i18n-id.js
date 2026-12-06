@@ -1413,6 +1413,7 @@
       if (l.kind === 'text') {
         fields.innerHTML = `
           <textarea id="luna-wm-text" rows="2" style="width:100%;background:#191919;color:#fff;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:7px;font-size:11px">${(l.text || '').replace(/</g, '&lt;')}</textarea>
+          <button type="button" id="luna-wm-viral" style="width:100%;margin-top:6px;background:#232323;color:#fde047;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px;cursor:pointer">Style Viral Kuning</button>
           <div style="display:flex;gap:6px;margin-top:6px">
             <select id="luna-wm-font" style="flex:1;background:#191919;color:#fff;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:5px;font-size:11px">
               <option>Anton</option><option>Bebas Neue</option><option>Poppins</option><option>Poppins ExtraBold</option><option>Montserrat</option>
@@ -1421,7 +1422,7 @@
             <input type="color" id="luna-wm-strokecolor" value="${l.strokeColor || '#000000'}" style="width:38px;border:0;background:none">
           </div>
           <label style="display:block;margin-top:5px"><input type="checkbox" id="luna-wm-box"> Box putih</label>
-          <button type="button" id="luna-wm-viral" style="width:100%;margin-top:6px;background:#232323;color:#fde047;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px;cursor:pointer">Style Viral Kuning</button>
+
           <label style="display:block"><input type="checkbox" id="luna-wm-upper"> Huruf besar semua</label>
           <label style="display:block;margin-top:4px">Outline <span id="luna-wm-strokev"></span></label>
           <input type="range" id="luna-wm-stroke" min="0" max="8" value="${l.stroke || 0}" style="width:100%">`;
