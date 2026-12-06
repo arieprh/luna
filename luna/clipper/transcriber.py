@@ -35,6 +35,27 @@ from .config import (
     transcribe_provider,
 )
 
+# LUNA_AV_COMPAT_START (fork arieprh)
+# PyAV 19 dropped the metadata_errors kwarg that faster-whisper still passes.
+try:
+    import av as _luna_av
+
+    _luna_av_open_asli = _luna_av.open
+
+    def _luna_av_open(file, *args, metadata_errors=None, **kwargs):
+        if metadata_errors is not None:
+            try:
+                return _luna_av_open_asli(file, *args, metadata_errors=metadata_errors, **kwargs)
+            except TypeError as exc:
+                if "metadata_errors" not in str(exc):
+                    raise
+        return _luna_av_open_asli(file, *args, **kwargs)
+
+    _luna_av.open = _luna_av_open
+except Exception:
+    pass
+# LUNA_AV_COMPAT_END
+
 # Ignore short shared prefixes ("I", "the") when trimming repeated auto-caption lines.
 ROLLING_CAPTION_MIN_OVERLAP = 8
 
