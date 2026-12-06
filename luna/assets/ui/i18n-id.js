@@ -1281,6 +1281,20 @@
       }).join("<br>");
     }
 
+    function sinkronWaktu() {
+      const video = document.getElementById('videoEl');
+      const t = video ? Number(video.currentTime || 0) : 0;
+      const stage = document.getElementById('luna-wm-stage');
+      if (!stage) return;
+      stage.querySelectorAll('[data-luna-idx]').forEach((el) => {
+        const l = layers[Number(el.dataset.lunaIdx)];
+        if (!l) return;
+        const mulai = l.start === undefined || l.start === '' || t >= Number(l.start);
+        const akhir = l.end === undefined || l.end === '' || t <= Number(l.end);
+        el.style.display = (mulai && akhir) ? '' : 'none';
+      });
+    }
+
     function gambarUlang() {
       const w = bungkus();
       if (!w) return;
@@ -1401,6 +1415,11 @@
         <div id="luna-wm-fields" style="margin-bottom:6px"></div>
         <div style="color:#9ca3af;font-size:10px">Opasitas <span id="luna-wm-opv"></span></div><input type="range" id="luna-wm-op" min="5" max="100" style="width:100%">
         <div style="color:#9ca3af;font-size:10px">Ukuran <span id="luna-wm-szv"></span></div><input type="range" id="luna-wm-sz" min="1" max="100" style="width:100%">
+        <div style="display:flex;gap:4px;margin-top:6px">
+          <input id="luna-wm-start" type="number" step="0.1" min="0" placeholder="Mulai dtk" style="flex:1;min-width:0;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px">
+          <input id="luna-wm-end" type="number" step="0.1" min="0" placeholder="Akhir dtk" style="flex:1;min-width:0;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px">
+        </div>
+        <button type="button" id="luna-wm-clear" style="width:100%;margin-top:5px;background:#2a1515;color:#fca5a5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px;cursor:pointer">Hapus semua overlay</button>
         <button type="button" id="luna-wm-center" style="width:100%;margin-top:6px;background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px;cursor:pointer">Tengah (snap)</button>
         <div style="margin-top:6px;color:#6b7280;font-size:9px">Geser di preview; garis kuning = tengah.</div>
       </div>
@@ -1453,6 +1472,8 @@
       panel.querySelector('#luna-wm-sz').value = Math.round(l.size * 100);
       panel.querySelector('#luna-wm-opv').textContent = Math.round(l.opacity * 100) + '%';
       panel.querySelector('#luna-wm-szv').textContent = Math.round(l.size * 100) + '%';
+      panel.querySelector('#luna-wm-start').value = l.start === undefined || l.start === '' ? '' : l.start;
+      panel.querySelector('#luna-wm-end').value = l.end === undefined || l.end === '' ? '' : l.end;
     }
     function pilih(i) { aktif = i; isiPanel(i); panel.style.display = 'block'; const b = panel.querySelector('#luna-wm-body'); if (b) b.style.display = 'block'; gambarUlang(); }
 
@@ -1572,6 +1593,20 @@
         panel.querySelector('#luna-wm-szv').textContent = e.target.value + '%';
         gambarUlang(); simpan();
       };
+      ['#luna-wm-start', '#luna-wm-end'].forEach((sel) => {
+        panel.querySelector(sel).oninput = (e) => {
+          if (aktif < 0) return;
+          const kunci = sel === '#luna-wm-start' ? 'start' : 'end';
+          const nilai = e.target.value.trim();
+          if (nilai === '') delete layers[aktif][kunci];
+          else layers[aktif][kunci] = Number(nilai);
+          simpan(); sinkronWaktu();
+        };
+      });
+      panel.querySelector('#luna-wm-clear').onclick = () => {
+        layers = []; aktif = -1; gambarUlang(); daftar(); simpan();
+      };
+      setInterval(sinkronWaktu, 200);
       window.addEventListener('resize', () => gambarUlang());
       const kotakVideo = document.getElementById('mediaFrameBox');
       if (kotakVideo && window.ResizeObserver) new ResizeObserver(() => gambarUlang()).observe(kotakVideo);

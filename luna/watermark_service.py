@@ -197,14 +197,19 @@ def terapkan(project_id: str, video_path: str) -> bool:
                 dalam = max(3, tepi - 4)
                 xpos = "x=(w-text_w)/2"
                 ypos = f"y={y}-text_h/2"
+                enable = ""
+                if layer.get("start") not in (None, "") or layer.get("end") not in (None, ""):
+                    a = float(layer.get("start") or 0)
+                    b = float(layer.get("end") or 99999)
+                    enable = f":enable='between(t,{a},{b})'"
                 tag = len(filters)
                 filters.append(
                     f"[{base}]drawtext=fontfile='{font}':textfile='{teksfile}':fontsize={ukuran}"
-                    f":fontcolor=black@0:borderw=0:box=1:boxcolor=#FFD400@1:boxborderw={tepi}:{xpos}:{ypos}[vk1{tag}]"
+                    f":fontcolor=black@0:borderw=0:box=1:boxcolor=#FFD400@1:boxborderw={tepi}:{xpos}:{ypos}{enable}[vk1{tag}]"
                 )
                 filters.append(
                     f"[vk1{tag}]drawtext=fontfile='{font}':textfile='{teksfile}':fontsize={ukuran}"
-                    f":fontcolor=black@0:borderw=0:box=1:boxcolor=#0A0A0A@0.82:boxborderw={dalam}:{xpos}:{ypos}[vk2{tag}]"
+                    f":fontcolor=black@0:borderw=0:box=1:boxcolor=#0A0A0A@0.82:boxborderw={dalam}:{xpos}:{ypos}{enable}[vk2{tag}]"
                 )
                 base = f"vk2{tag}"
                 tinggi_baris = int(ukuran * 1.08)
@@ -223,7 +228,7 @@ def terapkan(project_id: str, video_path: str) -> bool:
                     filters.append(
                         f"[{base}]drawtext=fontfile='{font}':textfile='{fb}':fontsize={ukuran}"
                         f":fontcolor={warna_baris}:borderw={stroke}:bordercolor=0x{stroke_color}"
-                        f":{xpos}:y={y + i * tinggi_baris}-text_h/2[{label}]"
+                        f":{xpos}:y={y + i * tinggi_baris}-text_h/2{enable}[{label}]"
                     )
                     base = label
                 continue
@@ -239,6 +244,10 @@ def terapkan(project_id: str, video_path: str) -> bool:
             ]
             if layer.get("box"):
                 bagian += ["box=1", "boxcolor=white@0.85", "boxborderw=8"]
+            if layer.get("start") not in (None, "") or layer.get("end") not in (None, ""):
+                a = float(layer.get("start") or 0)
+                b = float(layer.get("end") or 99999)
+                bagian += [f"enable='between(t,{a},{b})'"]
             filters.append(f"[{base}]drawtext={':'.join(bagian)}[outtext{len(filters)}]")
             base = f"outtext{len(filters)-1}"
             continue
