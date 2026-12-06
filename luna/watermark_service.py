@@ -187,9 +187,49 @@ def terapkan(project_id: str, video_path: str) -> bool:
             stroke_color = _warna(str(layer.get("strokeColor") or ""), "#000000").lstrip("#")
             x = int(max(0, min(1, float(layer.get("x", 0.5)))) * W)
             y = int(max(0, min(1, float(layer.get("y", 0.12)))) * H)
+            op = max(0.05, min(1.0, float(layer.get("opacity", 1))))
+            teksfile = temp.replace(chr(92), "/").replace(":", chr(92) + ":")
+            if str(layer.get("style") or "") == "viral":
+                garis = [g for g in teks.split("\n") if g.strip()]
+                if not garis:
+                    continue
+                tepi = max(6, int(ukuran * 0.22))
+                dalam = max(3, tepi - 4)
+                xpos = "x=(w-text_w)/2"
+                ypos = f"y={y}-text_h/2"
+                tag = len(filters)
+                filters.append(
+                    f"[{base}]drawtext=fontfile='{font}':textfile='{teksfile}':fontsize={ukuran}"
+                    f":fontcolor=black@0:borderw=0:box=1:boxcolor=#FFD400@1:boxborderw={tepi}:{xpos}:{ypos}[vk1{tag}]"
+                )
+                filters.append(
+                    f"[vk1{tag}]drawtext=fontfile='{font}':textfile='{teksfile}':fontsize={ukuran}"
+                    f":fontcolor=black@0:borderw=0:box=1:boxcolor=#0A0A0A@0.82:boxborderw={dalam}:{xpos}:{ypos}[vk2{tag}]"
+                )
+                base = f"vk2{tag}"
+                tinggi_baris = int(ukuran * 1.08)
+                for i, baris in enumerate(garis):
+                    warna_baris = (
+                        _warna(str(layer.get("line2Color") or ""), "#FFD400")
+                        if i == 1 else _warna(str(layer.get("color") or ""), "#FFFFFF")
+                    ) + "@" + str(op)
+                    file_baris = os.path.join(
+                        _assets(project_id), f"baris_{uuid.uuid4().hex[:10]}.txt"
+                    )
+                    with open(file_baris, "w", encoding="utf-8") as fh:
+                        fh.write(baris)
+                    fb = file_baris.replace(chr(92), "/").replace(":", chr(92) + ":")
+                    label = f"outtext{len(filters)}"
+                    filters.append(
+                        f"[{base}]drawtext=fontfile='{font}':textfile='{fb}':fontsize={ukuran}"
+                        f":fontcolor={warna_baris}:borderw={stroke}:bordercolor=0x{stroke_color}"
+                        f":{xpos}:y={y + i * tinggi_baris}-text_h/2[{label}]"
+                    )
+                    base = label
+                continue
             bagian = [
                 f"fontfile='{font}'",
-                f"textfile='{temp.replace(chr(92), '/').replace(':', chr(92)+':')}'",
+                f"textfile='{teksfile}'",
                 f"fontsize={ukuran}",
                 f"fontcolor={warna}",
                 f"borderw={stroke}",

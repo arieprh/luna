@@ -1240,6 +1240,15 @@
         el.style.background = l.box ? 'rgba(255,255,255,.9)' : 'transparent';
         el.style.padding = l.box ? '0 8px' : '0';
         el.style.textAlign = 'center';
+        if (l.style === 'viral') {
+          const pad = Math.max(3, Math.round(lebarPreview * 0.10));
+          el.style.border = Math.max(2, Math.round(lebarPreview * 0.035)) + 'px solid #FFD400';
+          el.style.background = 'rgba(10,10,10,.82)';
+          el.style.borderRadius = Math.max(6, Math.round(lebarPreview * 0.12)) + 'px';
+          el.style.padding = pad + 'px ' + (pad * 2) + 'px';
+          el.style.lineHeight = '1.06';
+          el.style.textAlign = 'center';
+        }
       } else {
         el.style.width = lebarPreview + 'px';
         el.style.height = 'auto';
@@ -1261,6 +1270,17 @@
       return g;
     }
 
+    function isiTeks(l, el) {
+      const mentah = String(l.text || "");
+      const teks = l.uppercase ? mentah.toUpperCase() : mentah;
+      if (l.style !== "viral") { el.textContent = teks; return; }
+      const aman = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      el.innerHTML = teks.split("\n").map((baris, i) => {
+        const warna = i === 1 ? (l.line2Color || "#FFD400") : (l.color || "#FFFFFF");
+        return '<span style="color:' + warna + '">' + aman(baris) + "</span>";
+      }).join("<br>");
+    }
+
     function gambarUlang() {
       const w = bungkus();
       if (!w) return;
@@ -1268,7 +1288,7 @@
       layers.forEach((l, i) => {
         const el = document.createElement(l.kind === 'text' ? 'div' : 'img');
         if (l.kind !== 'text') { el.src = l.url; el.draggable = false; }
-        else el.textContent = l.uppercase ? String(l.text || '').toUpperCase() : String(l.text || '');
+        else isiTeks(l, el);
         el.dataset.lunaLayer = '1';
         el.style.touchAction = 'none';
         gaya(l, el);
@@ -1401,6 +1421,7 @@
             <input type="color" id="luna-wm-strokecolor" value="${l.strokeColor || '#000000'}" style="width:38px;border:0;background:none">
           </div>
           <label style="display:block;margin-top:5px"><input type="checkbox" id="luna-wm-box"> Box putih</label>
+          <button type="button" id="luna-wm-viral" style="width:100%;margin-top:6px;background:#232323;color:#fde047;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:5px;font-size:10px;cursor:pointer">Style Viral Kuning</button>
           <label style="display:block"><input type="checkbox" id="luna-wm-upper"> Huruf besar semua</label>
           <label style="display:block;margin-top:4px">Outline <span id="luna-wm-strokev"></span></label>
           <input type="range" id="luna-wm-stroke" min="0" max="8" value="${l.stroke || 0}" style="width:100%">`;
@@ -1413,6 +1434,11 @@
         fields.querySelector('#luna-wm-color').oninput = (e) => { l.color = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-strokecolor').oninput = (e) => { l.strokeColor = e.target.value; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-box').onchange = (e) => { l.box = e.target.checked; gambarUlang(); simpan(); };
+        fields.querySelector('#luna-wm-viral').onclick = () => {
+          Object.assign(l, { style: 'viral', font: 'Anton', uppercase: true,
+            size: 0.09, color: '#FFFFFF', line2Color: '#FFD400', box: false });
+          gambarUlang(); daftar(); simpan(); isiPanel(i);
+        };
         fields.querySelector('#luna-wm-upper').onchange = (e) => { l.uppercase = e.target.checked; gambarUlang(); simpan(); };
         fields.querySelector('#luna-wm-stroke').oninput = (e) => {
           l.stroke = Number(e.target.value);
