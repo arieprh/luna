@@ -100,7 +100,7 @@ def run_supervised_server(port: int, url: str, *, no_browser: bool = False) -> i
         child_env["LUNA_NO_BROWSER"] = "1"
 
         proc = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "luna.app:app", "--host", HOST, "--port", str(port)],
+            [sys.executable, "-m", "uvicorn", "luna.app:app", "--host", HOST, "--port", str(port), "--log-level", "info", "--no-access-log"],
             env=child_env,
         )
         try:

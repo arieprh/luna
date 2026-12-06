@@ -4617,3 +4617,20 @@ from . import studio_extras  # noqa: E402
 
 app.include_router(studio_extras.router)
 # STUDIO_EXTRAS_PATCH_END
+
+# LOG_QUIET_PATCH_START (fork arieprh)
+@app.on_event("startup")
+async def _luna_quiet_connection_errors():
+    import asyncio
+
+    def _handler(loop, context):
+        exc = context.get("exception")
+        if isinstance(exc, (ConnectionResetError, ConnectionAbortedError)):
+            return
+        pesan = (str(context.get("message") or "") + " " + str(exc or "")).lower()
+        if "connection lost" in pesan or "winerror 10054" in pesan or "connection reset" in pesan:
+            return
+        loop.default_exception_handler(context)
+
+    asyncio.get_running_loop().set_exception_handler(_handler)
+# LOG_QUIET_PATCH_END
