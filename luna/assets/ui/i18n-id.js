@@ -1345,6 +1345,7 @@
           window.addEventListener('pointermove', pindah);
           window.addEventListener('pointerup', lepas);
         });
+        el.dataset.lunaIdx = String(i);
         w.appendChild(el);
         if (sedangEdit) {
           const gagang = document.createElement('div');
@@ -1386,6 +1387,7 @@
           w.appendChild(gagang);
         }
       });
+      sinkronWaktu();
     }
 
     // panel kontrol inline di panel kiri
@@ -1618,7 +1620,7 @@
           const nilai = e.target.value.trim();
           if (nilai === '') delete layers[idx][kunci];
           else layers[idx][kunci] = Number(nilai);
-          simpan(); sinkronWaktu();
+          gambarUlang(); simpan();
         };
       });
       panel.querySelector('#luna-wm-clear').onclick = () => {
