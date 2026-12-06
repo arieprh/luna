@@ -1397,6 +1397,10 @@
         <button type="button" id="luna-wm-toggle" style="background:none;border:0;color:#e5e5e5;font-size:12px;font-weight:600;cursor:pointer;padding:0">Atur Overlay <span id="luna-wm-arrow">v</span></button>
         <button type="button" id="luna-wm-done" style="background:#232323;color:#d4d4d4;border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer">Tutup</button>
       </div>
+      <div style="display:flex;gap:4px;margin:8px 0">
+        <input id="luna-wm-newtext" placeholder="Tulis teks, Enter untuk tambah" style="flex:1;min-width:0;background:#191919;color:#e5e5e5;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px;font-size:11px">
+        <button type="button" id="luna-wm-newtext-go" style="background:#e5e5e5;color:#111;border:0;border-radius:7px;padding:5px 9px;font-size:11px;cursor:pointer">Tambah</button>
+      </div>
       <input type="file" id="luna-wm-input" accept="image/png,image/jpeg,image/webp" multiple style="display:none">
       <div id="luna-wm-body" style="display:none;margin-top:8px;max-height:30vh;overflow-y:auto;overscroll-behavior:contain">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px">
@@ -1541,7 +1545,16 @@
         aktif = -1; gambarUlang();
       }, true);
       panel.querySelector('#luna-wm-add-logo').onclick = () => document.getElementById('luna-wm-input')?.click();
-      panel.querySelector('#luna-wm-add-text').onclick = () => tambahTeks(prompt('Tulis teks overlay:') || '');
+      panel.querySelector('#luna-wm-add-text').onclick = () => panel.querySelector('#luna-wm-newtext').focus();
+      const tambahDariInput = () => {
+        const inputBaru = panel.querySelector('#luna-wm-newtext');
+        tambahTeks(inputBaru.value);
+        inputBaru.value = '';
+      };
+      panel.querySelector('#luna-wm-newtext').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); tambahDariInput(); }
+      });
+      panel.querySelector('#luna-wm-newtext-go').onclick = tambahDariInput;
       panel.querySelector('#luna-wm-center').onclick = () => {
         const idx = indek();
         if (idx < 0) return catatan('Pilih logo/teks dulu.');
